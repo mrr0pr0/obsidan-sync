@@ -1,0 +1,399 @@
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import type {
+  RenderedNote,
+  ResolvedConfig,
+  SyncSummary,
+  VaultFile,
+} from "../engine/types";
+import { convertNote, hashFile } from "../engine/convert";
+import { assembleContent, ASSET_BASE } from "../engine/content";
+import { slugOf } from "../engine/utils";
+import { parseNoteMeta, type NoteMeta } from "../obsidian/meta";
+import { scanVault } from "../obsidian/vault";
+import { NoteIndex, AssetIndex, type NoteIndexEntry } from "../obsidian/resolve";
+import { loadManifest, saveManifest, type Manifest } from "./manifest";
+import {
+  copyAsset,
+  ensurePagefindUi,
+  removeAsset,
+  runNextBuild,
+  runPagefind,
+  syncDir,
+  writeFeeds,
+} from "./site";
+
+export interface SyncOptions {
+  dryRun?: boolean;
+  /** Log function. Defaults to console.log. */
+  log?: (msg: string) => void;
+  /** Verbose logging of every converted note. */
+  verbose?: boolean;
+}
+
+export interface SyncResult {
+  summary: SyncSummary;
+  /** true when the site was (re)built, false when nothing changed. */
+  built: boolean;
+}
+
+/** Location of the generated content island the Next.js app reads. */
+export function contentJsonPath(rootDir: string): string {
+  return path.join(rootDir, "src", "content", "content.json");
+}
+
+export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): Promise<SyncResult> {
+  const t0 = Date.now();
+  const log = opts.log ?? ((m: string) => console.log(m));
+  const dryRun = opts.dryRun ?? false;
+
+  // ------------------------------------------------------------------ scan
+  const { files, unsafeSkipped } = scanVault(config);
+  const fileByRel = new Map<string, VaultFile>(files.map((f) => [f.relPath, f]));
+  const noteFiles = files.filter((f) => f.isNote);
+  const assetFiles = files.filter((f) => !f.isNote);
+  const prev = loadManifest(config.stateDir);
+
+  // ------------------------------------------------------- classify notes
+  const newNotes: VaultFile[] = [];
+  const changedNotes: VaultFile[] = [];
+  const removedNoteRels: string[] = [];
+  for (const f of noteFiles) {
+    const p = prev.notes[f.relPath];
+    if (!p) {
+      newNotes.push(f);
+    } else if (p.size !== f.size || p.mtimeMs !== f.mtimeMs) {
+      if (hashFile(f.absPath) !== p.hash) changedNotes.push(f);
+      // mtime-only change: manifest gets refreshed, no re-render needed.
+    }
+  }
+  for (const rel of Object.keys(prev.notes)) {
+    if (!fileByRel.has(rel)) removedNoteRels.push(rel);
+  }
+
+  // --------------------------------------------- resolution index + signature
+  const metas = noteFiles.map((f) => parseNoteMeta(f.absPath, f.relPath, f.mtimeMs));
+  const metaBySlug = new Map<string, NoteMeta>(metas.map((m) => [m.slug, m]));
+  const indexEntries: NoteIndexEntry[] = metas.map((m) => ({
+    slug: m.slug,
+    keys: [path.posix.basename(m.slug), m.slug, ...m.aliases],
+  }));
+  const noteIndex = new NoteIndex(indexEntries);
+  const assetIndex = new AssetIndex(assetFiles);
+
+  const signatureSource = [
+    ...indexEntries.flatMap((e) => e.keys),
+    ...assetFiles.map((f) => f.relPath),
+  ]
+    .sort()
+    .join("\n");
+  const indexSignature = createHash("sha1").update(signatureSource).digest("hex");
+
+  // ------------------------------------------------------- what to render
+  const toRender = new Set<string>();
+  if (indexSignature !== prev.indexSignature) {
+    // The set of resolvable names changed: links/embeds may now resolve
+    // differently everywhere, so every note is re-rendered once.
+    for (const f of noteFiles) toRender.add(slugOf(f.relPath));
+  } else {
+    for (const f of newNotes) toRender.add(slugOf(f.relPath));
+    for (const f of changedNotes) toRender.add(slugOf(f.relPath));
+  }
+
+  // ---------------------------------------------------------------- render
+  const renderedBySlug = new Map<string, RenderedNote>();
+  let cacheHits = 0;
+  for (const f of noteFiles) {
+    const slug = slugOf(f.relPath);
+    let note: RenderedNote | null = null;
+    if (!toRender.has(slug)) {
+      const cached = readNoteCache(config.cacheDir, prev.notes[f.relPath]?.hash, indexSignature);
+      if (cached) {
+        note = cached;
+        cacheHits++;
+      }
+    }
+    if (!note) {
+      note = await convertNote(f, {
+        noteIndex,
+        assetIndex,
+        noteMeta: metaBySlug,
+        noteDir: "",
+        assetBase: ASSET_BASE,
+        onAssetRef: () => {},
+        onNoteLink: () => {},
+        onTag: () => {},
+      });
+      if (!dryRun) writeNoteCache(config.cacheDir, indexSignature, note);
+    }
+    renderedBySlug.set(slug, note);
+  }
+
+  // ------------------------------------------------------------- assets
+  const referenced = new Map<string, string[]>();
+  for (const note of renderedBySlug.values()) {
+    for (const a of note.assets) {
+      const list = referenced.get(a) ?? [];
+      list.push(note.slug);
+      referenced.set(a, list);
+    }
+  }
+
+  const newAssets: string[] = [];
+  const updatedAssets: string[] = [];
+  const removedAssets: string[] = [];
+  for (const rel of referenced.keys()) {
+    const p = prev.assets[rel];
+    const f = fileByRel.get(rel);
+    if (!p) {
+      newAssets.push(rel);
+    } else if (f && (p.size !== f.size || p.mtimeMs !== f.mtimeMs) && hashFile(f.absPath) !== p.hash) {
+      updatedAssets.push(rel);
+    }
+  }
+  for (const rel of Object.keys(prev.assets)) {
+    if (!referenced.has(rel)) removedAssets.push(rel);
+  }
+
+  // --------------------------------------------------------------- output
+  const notes = [...renderedBySlug.values()];
+  const data = assembleContent(notes, config);
+
+  const summary: SyncSummary = {
+    connected: true,
+    newNotes: newNotes.map((f) => f.relPath),
+    updatedNotes: changedNotes.map((f) => f.relPath),
+    removedNotes: removedNoteRels,
+    updatedAssets: [...newAssets, ...updatedAssets].sort(),
+    removedAssets: removedAssets.sort(),
+    skippedUnsafe: [...unsafeSkipped].sort(),
+    totalNotes: notes.length,
+    dryRun,
+    durationMs: 0,
+  };
+
+  if (dryRun) {
+    summary.durationMs = Date.now() - t0;
+    return { summary, built: false };
+  }
+
+  // ------------------------------------------------------- build decision
+  const assetChangeCount = newAssets.length + updatedAssets.length + removedAssets.length;
+  const contentChanged =
+    newNotes.length > 0 ||
+    changedNotes.length > 0 ||
+    removedNoteRels.length > 0 ||
+    assetChangeCount > 0 ||
+    !existsSync(contentJsonPath(config.rootDir));
+  const siteChanged = contentChanged || websiteSourceChanged(config.rootDir);
+
+  if (!siteChanged) {
+    // Nothing to do; keep the manifest fresh (mtime-only updates included).
+    persistManifest(config, prev, noteFiles, fileByRel, renderedBySlug, referenced, indexSignature);
+    summary.durationMs = Date.now() - t0;
+    return { summary, built: false };
+  }
+
+  // Content island for the Next.js app.
+  const contentPath = contentJsonPath(config.rootDir);
+  mkdirSync(path.dirname(contentPath), { recursive: true });
+  writeFileSync(contentPath, JSON.stringify(data));
+
+  // Attachments: (re)copy every referenced file — cheap, and it keeps the
+  // output complete even when the directory was deleted or moved. Stale
+  // attachments (no longer referenced) are removed.
+  for (const rel of referenced.keys()) copyAsset(config, rel);
+  for (const rel of removedAssets) removeAsset(config, rel);
+
+  // Build the static site. Currently referenced attachments are protected
+  // so the stale-page sweep never deletes them.
+  await runNextBuild(config.rootDir);
+  const outDir = path.join(config.rootDir, "out");
+  const { copied, removed } = syncDir(outDir, config.outputDir, new Set(referenced.keys()));
+
+  // Feeds + search index.
+  writeFeeds(data, config);
+  if (config.features.search) {
+    await runPagefind(config.rootDir, config.outputDir);
+    ensurePagefindUi(config.outputDir);
+  }
+
+  // Record that the current website source has been built.
+  writeBuildMarker(config.rootDir);
+
+  // Prune render cache entries that no longer match any note.
+  pruneNoteCache(config.cacheDir, new Set(notes.map((n) => n.hash)));
+
+  // Persist state.
+  persistManifest(config, prev, noteFiles, fileByRel, renderedBySlug, referenced, indexSignature);
+
+  summary.durationMs = Date.now() - t0;
+  log(`  (${copied} files written, ${removed} stale pages removed, ${cacheHits} cache hits)`);
+  return { summary, built: true };
+}
+
+/**
+ * The website source (app/, components, styles, config) is versioned with
+ * the repo. Rebuild when it changed since the last successful build.
+ */
+function websiteSourceChanged(rootDir: string): boolean {
+  const markerDir = path.join(rootDir, ".my-quartz");
+  const marker = path.join(markerDir, "build-marker.json");
+  if (!existsSync(marker)) return true;
+  try {
+    const markerData = JSON.parse(readFileSync(marker, "utf8")) as { sig: string };
+    return markerData.sig !== websiteSignature(rootDir);
+  } catch {
+    return true;
+  }
+}
+
+/** Coarse signature over the website source (size + mtime per file). */
+function websiteSignature(rootDir: string): string {
+  const h = createHash("sha1");
+  for (const dir of ["app", "src"]) {
+    const abs = path.join(rootDir, dir);
+    if (!existsSync(abs)) continue;
+    for (const rel of listTree(abs).sort()) {
+      // The generated content island changes on every build; ignore it.
+      if (dir === "src" && (rel.startsWith("content/") || rel === "content")) continue;
+      const p = path.join(abs, rel);
+      let st;
+      try {
+        st = statSync(p);
+      } catch {
+        continue;
+      }
+      if (!st.isFile()) continue;
+      h.update(`${rel}:${st.size}:${Math.floor(st.mtimeMs)}\n`);
+    }
+  }
+  return h.digest("hex");
+}
+
+function listTree(dir: string): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    let entries;
+    try {
+      entries = readdirSync(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const abs = path.join(d, e.name);
+      const rel = path.relative(dir, abs).split(path.sep).join("/");
+      if (e.isDirectory()) walk(abs);
+      else out.push(rel);
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+function writeBuildMarker(rootDir: string): void {
+  const markerDir = path.join(rootDir, ".my-quartz");
+  mkdirSync(markerDir, { recursive: true });
+  writeFileSync(
+    path.join(markerDir, "build-marker.json"),
+    JSON.stringify({ sig: websiteSignature(rootDir), at: new Date().toISOString() })
+  );
+}
+
+// ------------------------------------------------------------------ cache
+
+interface CacheEntry {
+  sig: string;
+  note: RenderedNote;
+}
+
+function cachePathFor(cacheDir: string, key: string): string {
+  return path.join(cacheDir, "notes", `${key}.json`);
+}
+
+function readNoteCache(cacheDir: string, key: string | undefined, sig: string): RenderedNote | null {
+  if (!key) return null;
+  const p = cachePathFor(cacheDir, key);
+  if (!existsSync(p)) return null;
+  try {
+    const entry = JSON.parse(readFileSync(p, "utf8")) as CacheEntry;
+    if (entry.sig !== sig) return null;
+    return entry.note;
+  } catch {
+    return null;
+  }
+}
+
+function writeNoteCache(cacheDir: string, sig: string, note: RenderedNote): void {
+  const dir = path.join(cacheDir, "notes");
+  mkdirSync(dir, { recursive: true });
+  const entry: CacheEntry = { sig, note };
+  writeFileSync(cachePathFor(cacheDir, note.hash), JSON.stringify(entry));
+}
+
+function pruneNoteCache(cacheDir: string, keepHashes: Set<string>): void {
+  const dir = path.join(cacheDir, "notes");
+  if (!existsSync(dir)) return;
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".json")) continue;
+    const key = f.slice(0, -5);
+    if (![...keepHashes].includes(key)) {
+      rmSync(path.join(dir, f), { force: true });
+    }
+  }
+}
+
+// --------------------------------------------------------------- manifest
+
+function persistManifest(
+  config: ResolvedConfig,
+  prev: Manifest,
+  noteFiles: VaultFile[],
+  assetFiles: Map<string, VaultFile>,
+  renderedBySlug: Map<string, RenderedNote>,
+  referenced: Map<string, string[]>,
+  indexSignature: string
+): void {
+  const next: Manifest = { version: 1, indexSignature, notes: {}, assets: {} };
+
+  for (const f of noteFiles) {
+    const slug = slugOf(f.relPath);
+    const rendered = renderedBySlug.get(slug);
+    const prevEntry = prev.notes[f.relPath];
+    if (!rendered && !prevEntry) continue;
+    next.notes[f.relPath] = {
+      size: f.size,
+      mtimeMs: f.mtimeMs,
+      hash: rendered?.hash ?? prevEntry?.hash ?? "",
+      slug,
+      assets: rendered ? rendered.assets : (prevEntry?.assets ?? []),
+    };
+  }
+
+  for (const [rel, refs] of referenced) {
+    const prevEntry = prev.assets[rel];
+    const f = assetFiles.get(rel);
+    let hash = prevEntry?.hash;
+    if (!hash) {
+      const abs = path.join(config.vaultDir, ...rel.split("/"));
+      if (existsSync(abs)) hash = hashFile(abs);
+    }
+    next.assets[rel] = {
+      size: f?.size ?? prevEntry?.size ?? 0,
+      mtimeMs: f?.mtimeMs ?? prevEntry?.mtimeMs ?? 0,
+      hash: hash ?? "",
+      referencedBy: refs,
+    };
+  }
+
+  saveManifest(config.stateDir, next);
+}

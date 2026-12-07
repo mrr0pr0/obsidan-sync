@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# my-quartz
 
-## Getting Started
+Turn an existing Obsidian vault into a static website — no vault modifications,
+no build step to learn, one command per sync.
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+npx my-quartz init     # point at your vault, create config/my-quartz.ts
+npx my-quartz sync     # (re)build the static site from the vault
+npx my-quartz watch    # re-sync automatically as the vault changes
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Incremental sync** — a manifest tracks what was published; only new,
+  changed or deleted notes are re-processed. A content-addressed render cache
+  skips conversion entirely for unchanged notes.
+- **Obsidian-aware rendering** — wikilinks with aliases and heading anchors,
+  image/attachment/note embeds, inline `#tags`, frontmatter (`title`,
+  `aliases`, `pinned`, dates), callouts (incl. foldable), mermaid diagrams
+  (client-side, theme-aware), syntax-highlighted code blocks, and relative
+  Markdown links resolved against the vault.
+- **Safe by default** — the vault is never modified; files matching
+  `.obsidian/**`, `.trash/**` and your own `exclude` globs are never copied;
+  symlinks that escape the vault are refused; stale files are deleted *only*
+  inside the output directory; the output dir must not overlap the vault.
+  `sync --dry-run` previews changes without writing anything.
+- **Static site features** — responsive layout, dark/light theme with a
+  no-flash init script, Pagefind full-text search (`⌘/Ctrl + K`), sidebar
+  navigation, breadcrumbs, table of contents, backlinks, tag pages, recent
+  notes, reading time, a canvas graph view, RSS feed and sitemap.
+- **Offline-safe build** — the site is a plain Next.js static export
+  (`output: "export"`); only mermaid is loaded from a CDN, and only when a
+  note actually contains a diagram.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quick start
 
-## Learn More
+```sh
+bun install
 
-To learn more about Next.js, take a look at the following resources:
+# Option A: use the bundled sample vault (zero configuration)
+npx my-quartz sync
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Option B: connect your own vault
+npx my-quartz init --vault ~/Obsidian --title "My Notes"
+npx my-quartz sync
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The website is written to the configured output directory (`dist/` by
+default). Serve it with any static host:
 
-## Deploy on Vercel
+```sh
+npx serve dist
+# or: python3 -m http.server -d dist 8080
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Search is powered by [Pagefind](https://pagefind.dev) and is generated during
+`sync` — no backend required.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Configuration
+
+`npx my-quartz init` writes `config/my-quartz.ts`:
+
+```ts
+import type { MyQuartzConfig } from "../src/engine/types";
+
+const config: MyQuartzConfig = {
+  vault: "~/Obsidian",      // path to the vault directory
+  output: "./dist",         // where the site is written
+  site: {
+    title: "My Notes",
+    description: "…",
+    url: "https://example.com", // optional, used in RSS/sitemap
+  },
+  sync: { debounce: 2000 }, // watch-mode debounce (ms)
+  exclude: ["excluded/**"], // extra globs never copied (dot:true)
+  features: {               // all optional, default true
+    search: true, graph: true, backlinks: true, tags: true, darkMode: true,
+  },
+};
+
+export default config;
+```
+
+`config/my-quartz.json` is also supported. A leading `~/` is expanded to the
+home directory.
+
+## What gets generated
+
+```
+dist/                       # the static site (safe to delete and re-sync)
+  index.html
+  <note-path>/index.html
+  tags/<tag>/index.html
+  graph/index.html
+  …attachments…             # referenced attachments, mirroring vault paths
+  pagefind/…                # Pagefind index + UI
+  rss.xml
+  sitemap.xml
+
+src/content/content.json    # typed content island the site reads
+.my-quartz/                 # manifest, render cache, build marker (never published)
+```
+
+`sync` is idempotent: it rebuilds only when the vault, the generated content
+or the website source itself changed (a marker file remembers the last
+successful build).
+
+## Commands
+
+| Command | Description |
+| --- | --- |
+| `init` | Interactive setup: prompts for vault path and site title, writes `config/my-quartz.ts`. Flags: `--vault`, `--title`, `--output`, `--description`. |
+| `sync` | Incremental conversion + site build. `--dry-run` previews only. |
+| `watch` | Watches the vault with chokidar (symlinks not followed) and re-syncs after the configured debounce. |
+
+## Project layout
+
+```
+bin/my-quartz.js        CLI entry (spawns tsx, no separate build step)
+src/cli/                commands: init, sync, watch
+src/obsidian/           vault scanning, wikilink/asset resolution, remark/rehype plugins
+src/engine/             config, conversion, content assembly, feeds, URLs
+src/sync/               manifest diffing, asset copy/removal, next build, pagefind
+src/content/            generated content.json + typed loader for the site
+src/components/         website components (header, search, sidebar, graph, …)
+src/layouts/            shared client layout
+src/styles/             Tailwind 4 design system + component CSS
+config/                 your configuration
+samples/vault/          demo vault used by the default config
+```
+
+## Notes & limitations
+
+- A note literally named `graph.md` is unreachable when the graph feature is
+  on (it is shadowed by `/graph/`); it is skipped in the build in that case.
+- Mermaid diagrams render in the browser via the jsDelivr CDN; pages without
+  diagrams ship no mermaid code at all.
+- The render cache in `.my-quartz/cache/` is safe to delete; it will be
+  rebuilt on the next sync.

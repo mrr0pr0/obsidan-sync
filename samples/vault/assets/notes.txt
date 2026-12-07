@@ -1,0 +1,4 @@
+A plain-text attachment to show that non-image assets are copied too.
+
+my-quartz copies every referenced asset into <output>/assets/
+preserving the vault-relative path.
