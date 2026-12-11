@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The sync command produces a fully static site that the user hosts
-  // anywhere (any static file server, S3, Netlify drop, etc.).
-  output: "export",
+  // Static export is for production builds; dev must resolve dynamic note URLs.
+  output: process.env.NODE_ENV === "production" ? "export" : undefined,
   trailingSlash: true,
   images: {
     unoptimized: true,
