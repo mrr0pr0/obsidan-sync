@@ -49,9 +49,17 @@ export async function commandInit(args: string[]): Promise<void> {
   if (!title) {
     title = await ask("Site title", "My Notes");
   }
-  const output = flags.output ? String(flags.output) : "./public";
+  const output = flags.output ? String(flags.output) : "./dist";
 
-  const vaultDir = path.resolve(process.cwd(), expandHome(vault));
+  let vaultDir = path.resolve(process.cwd(), expandHome(vault));
+  if (!existsSync(vaultDir)) {
+    const unescapedVault = vault.replace(/\\ /g, " ");
+    const unescapedVaultDir = path.resolve(process.cwd(), expandHome(unescapedVault));
+    if (unescapedVault !== vault && existsSync(unescapedVaultDir)) {
+      vault = unescapedVault;
+      vaultDir = unescapedVaultDir;
+    }
+  }
   if (!existsSync(vaultDir)) {
     console.error(c.red(`Vault directory does not exist: ${vaultDir}`));
     process.exitCode = 1;

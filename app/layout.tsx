@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import "@/styles/globals.css";
 import { content } from "@/content/content";
 
@@ -47,22 +48,26 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const features = content.features;
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
-        {features.darkMode && (
-          <script dangerouslySetInnerHTML={{ __html: themeInit }} />
-        )}
         {features.search && (
-          <>
-            <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
-            <script src="/pagefind/pagefind-ui.js" defer />
-          </>
-        )}
-        {content.hasMermaid && (
-          <script type="module" dangerouslySetInnerHTML={{ __html: mermaidInit }} />
+          <link rel="stylesheet" href="/pagefind/pagefind-ui.css" />
         )}
       </head>
       <body className="flex min-h-screen flex-col">
+        {features.darkMode && (
+          <Script id="theme-init" strategy="beforeInteractive">
+            {themeInit}
+          </Script>
+        )}
+        {features.search && (
+          <Script src="/pagefind/pagefind-ui.js" strategy="afterInteractive" />
+        )}
+        {content.hasMermaid && (
+          <Script id="mermaid-init" type="module" strategy="afterInteractive">
+            {mermaidInit}
+          </Script>
+        )}
         {children}
       </body>
     </html>

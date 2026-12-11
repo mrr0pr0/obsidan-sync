@@ -92,7 +92,12 @@ export async function loadConfig(cwd: string = process.cwd()): Promise<ResolvedC
   }
   const vaultRealDir = realSafe(vaultDir);
 
-  const outputDir = path.resolve(rootDir, expandHome(raw.output ?? "./public"));
+  const outputDir = path.resolve(rootDir, expandHome(raw.output ?? "./dist"));
+  if (outputDir === path.join(rootDir, "public")) {
+    throw new ConfigError(
+      `The output directory cannot be the Next.js public directory (${outputDir}). Use "./dist" instead.`
+    );
+  }
 
   // Safety: the output must never overlap with the vault (we delete stale
   // generated files from the output directory).

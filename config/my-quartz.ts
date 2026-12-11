@@ -1,24 +1,25 @@
-import type { MyQuartzConfig } from "../src/engine/types";
-
 /**
- * Default configuration: publishes the bundled sample vault.
- *
- * Point `vault` at your own Obsidian vault to publish it instead, e.g.
- *
- *   const config: MyQuartzConfig = { vault: "~/Obsidian", ... };
+ * my-quartz configuration.
+ * Edit this file, then re-run `my-quartz sync` (or keep `my-quartz watch` running).
  */
-const config: MyQuartzConfig = {
-  vault: "samples/vault",
+const config = {
+  /** Path to the Obsidian vault. */
+  vault: "/Users/roberttalberg/Documents/Test items/Test vualt",
+  /** Where the generated website is written. */
   output: "./dist",
   site: {
-    title: "my-quartz demo",
-    description:
-      "An Obsidian vault published as a static website with my-quartz.",
+    title: "Test",
+    description: "Test — a notes website",
+    /** Public URL of the hosted site (used in RSS + sitemap). */
+    // url: "https://notes.example.com",
   },
   sync: {
+    /** Debounce for watch mode, in milliseconds. */
     debounce: 2000,
   },
-  exclude: ["excluded/**"],
+  /** Extra glob patterns (relative to the vault) to exclude.
+   *  .obsidian, .trash, .git and friends are always excluded. */
+  exclude: [],
   features: {
     search: true,
     graph: true,
