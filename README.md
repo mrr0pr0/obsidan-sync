@@ -7,6 +7,7 @@ no build step to learn, one command per sync.
 npx my-quartz init     # point at your vault, create config/my-quartz.ts
 npx my-quartz sync     # (re)build the static site from the vault
 npx my-quartz watch    # re-sync automatically as the vault changes
+npx my-quartz wipe     # remove the config and generated site/build data
 ```
 
 ## Features
@@ -110,6 +111,7 @@ successful build).
 | `init` | Interactive setup: prompts for vault path and site title, writes `config/my-quartz.ts`. Flags: `--vault`, `--title`, `--output`, `--description`. |
 | `sync` | Incremental conversion + site build. `--dry-run` previews only. |
 | `watch` | Watches the vault with chokidar (symlinks not followed) and re-syncs after the configured debounce. |
+| `wipe` | Prompts before removing project config and generated site/build data; never deletes the external vault or public assets. Stop `bun dev` first. Use `--yes` to skip confirmation. |
 
 ## Project layout
 

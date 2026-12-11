@@ -30,7 +30,7 @@ export interface FeatureFlags {
 export interface MyQuartzConfig {
   /** Path to the Obsidian vault (directory containing the notes). */
   vault: string;
-  /** Where the generated website is written. Defaults to "./public". */
+  /** Where the generated website is written. Defaults to "./dist". */
   output?: string;
   site: SiteConfig;
   sync?: SyncConfig;

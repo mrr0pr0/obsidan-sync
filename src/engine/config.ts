@@ -48,7 +48,7 @@ export function findProjectRoot(start: string): string {
 
 export class ConfigError extends Error {}
 
-async function loadRawConfig(configPath: string): Promise<MyQuartzConfig> {
+export async function loadRawConfig(configPath: string): Promise<MyQuartzConfig> {
   let raw: unknown;
   if (configPath.endsWith(".json")) {
     raw = JSON.parse(readFileSync(configPath, "utf8"));
