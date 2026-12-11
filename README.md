@@ -19,7 +19,8 @@ npx my-quartz watch    # re-sync automatically as the vault changes
   `aliases`, `pinned`, dates), callouts (incl. foldable), mermaid diagrams
   (client-side, theme-aware), syntax-highlighted code blocks, and relative
   Markdown links resolved against the vault.
-- **Safe by default** — the vault is never modified; files matching
+- **Safe by default** — the vault stays at its original path and is never
+  copied into the project or modified; files matching
   `.obsidian/**`, `.trash/**` and your own `exclude` globs are never copied;
   symlinks that escape the vault are refused; stale files are deleted *only*
   inside the output directory; the output dir must not overlap the vault.
@@ -37,10 +38,7 @@ npx my-quartz watch    # re-sync automatically as the vault changes
 ```sh
 bun install
 
-# Option A: use the bundled sample vault (zero configuration)
-npx my-quartz sync
-
-# Option B: connect your own vault
+# Connect your Obsidian vault; it remains outside this project
 npx my-quartz init --vault ~/Obsidian --title "My Notes"
 npx my-quartz sync
 ```
@@ -126,7 +124,6 @@ src/components/         website components (header, search, sidebar, graph, …)
 src/layouts/            shared client layout
 src/styles/             Tailwind 4 design system + component CSS
 config/                 your configuration
-samples/vault/          demo vault used by the default config
 ```
 
 ## Notes & limitations
