@@ -192,7 +192,7 @@ export async function runPagefind(rootDir: string, siteDir: string): Promise<voi
   });
 }
 
-/** Remove the whole output directory contents (used on the first build). */
+/** Clear a generated output directory before rebuilding it. */
 export function cleanOutputDir(outputDir: string): void {
   if (!existsSync(outputDir)) return;
   for (const entry of readdirSync(outputDir)) {

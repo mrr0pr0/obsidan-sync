@@ -23,6 +23,7 @@ import { scanVault } from "../obsidian/vault";
 import { NoteIndex, AssetIndex, type NoteIndexEntry } from "../obsidian/resolve";
 import { loadManifest, saveManifest, type Manifest } from "./manifest";
 import {
+  cleanOutputDir,
   copyAsset,
   ensurePagefindUi,
   removeAsset,
@@ -216,8 +217,9 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
 
   // Build the static site. Currently referenced attachments are protected
   // so the stale-page sweep never deletes them.
-  await runNextBuild(config.rootDir);
   const outDir = path.join(config.rootDir, "out");
+  cleanOutputDir(outDir);
+  await runNextBuild(config.rootDir);
   const { copied, removed } = syncDir(outDir, config.outputDir, new Set(referenced.keys()));
 
   // Feeds + search index.

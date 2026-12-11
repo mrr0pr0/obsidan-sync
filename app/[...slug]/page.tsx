@@ -27,6 +27,15 @@ type Route =
   | { kind: "graph" }
   | null;
 
+function decodeRouteSegments(segs: string[]): string[] | null {
+  try {
+    return segs.map(decodeURIComponent);
+  } catch (error) {
+    if (error instanceof URIError) return null;
+    throw error;
+  }
+}
+
 /**
  * Resolve decoded URL segments to a page.
  *
@@ -46,7 +55,12 @@ function resolveRoute(segs: string[]): Route {
   }
   const slug = segs.join("/");
   const note = bySlug.get(slug);
-  return note ? { kind: "note", note } : null;
+  if (note) return { kind: "note", note };
+
+  const decodedSegments = decodeRouteSegments(segs);
+  if (!decodedSegments) return null;
+  const decodedNote = bySlug.get(decodedSegments.join("/"));
+  return decodedNote ? { kind: "note", note: decodedNote } : null;
 }
 
 export function generateStaticParams(): { slug: string[] }[] {
@@ -54,7 +68,7 @@ export function generateStaticParams(): { slug: string[] }[] {
   for (const n of content.notes) {
     // A note named exactly "graph" would collide with the graph page.
     if (content.features.graph && n.slug === "graph") continue;
-    params.push({ slug: n.slug.split("/").map(encodeURIComponent) });
+    params.push({ slug: n.slug.split("/") });
   }
   if (content.features.tags) {
     for (const t of content.tags) {
