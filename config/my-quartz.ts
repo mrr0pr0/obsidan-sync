@@ -8,8 +8,8 @@ const config = {
   /** Where the generated website is written. */
   output: "./dist",
   site: {
-    title: "Test",
-    description: "Test — a notes website",
+    title: "My Notes",
+    description: "My Notes — a notes website",
     /** Public URL of the hosted site (used in RSS + sitemap). */
     // url: "https://notes.example.com",
   },
