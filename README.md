@@ -116,12 +116,19 @@ successful build).
 
 ## Commands
 
+Run `npx ob-host` in a terminal to open the interactive menu. Use the arrow
+keys to choose an action, Enter to select it, Space to toggle website features,
+and Escape to go back. The menu shows the connected vault and the last completed
+synchronization. Existing command-line workflows and flags remain available.
+
 | Command | Description |
 | --- | --- |
-| `init` | Interactive setup: prompts for vault path and site title, writes `config/my-quartz.ts`. Flags: `--vault`, `--title`, `--output`, `--description`, `--yes` (replace an existing config). |
-| `sync` | Incremental conversion + site build with animated stage updates in interactive terminals. `--dry-run` previews only. |
+| `init` | Guided setup for the vault, website name, description, output folder, and site features. Flags: `--vault`, `--title`, `--output`, `--description`, `--yes` (replace an existing config). |
+| `sync` | Incremental conversion + site build with operation and file progress in interactive terminals. `--dry-run` previews only. |
 | `watch` | Watches the vault with chokidar (symlinks not followed) and re-syncs after the configured debounce. |
-| `wipe` | Prompts before removing project config and generated site/build data, including staged attachments and search assets; never deletes the external vault or other public assets. Stop `bun dev` first. Use `--yes` to skip confirmation. |
+| `status` | Show the connected vault, website output folder, and most recent successful sync. |
+| `history` | Review recent completed synchronizations and recorded errors. |
+| `wipe` | Confirms before removing project config and generated site/build data, including staged attachments and search assets; never deletes the external vault or other public assets. Stop `bun dev` first. Use `--yes` to skip confirmation. |
 
 ## Project layout
 

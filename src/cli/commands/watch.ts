@@ -1,9 +1,9 @@
 import chokidar from "chokidar";
-import path from "node:path";
 import { c, check, cross, dot, parseFlags } from "../ui";
 import { loadConfig, isNotePath, isAssetPath } from "../../engine/config";
 import { runSync } from "../../sync/sync";
 import { printSummary } from "./report";
+import { recordSyncFailure, recordSyncHistory } from "../history";
 
 export async function commandWatch(args: string[]): Promise<void> {
   const flags = parseFlags(args);
@@ -28,13 +28,29 @@ export async function commandWatch(args: string[]): Promise<void> {
     }
     running = true;
     const stamp = c.dim(`  [${new Date().toISOString().slice(11, 19)}] `);
+    let syncCompleted = false;
     try {
       console.log(stamp + "syncing…");
-      const { summary, built } = await runSync(config);
+      const { summary, built } = await runSync(config, {
+        onProgress: (message) => console.log(`  ${dot(message)}`),
+      });
+      syncCompleted = true;
+      recordSyncHistory(config.stateDir, summary, built);
       printSummary(summary, config.rootDir, config.outputDir, built);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      console.error(cross(message));
+      if (syncCompleted) {
+        console.error(cross(`Sync completed, but its history could not be saved: ${message}`));
+      } else {
+        console.error(cross(message));
+        try {
+          recordSyncFailure(config.stateDir, err);
+        } catch (historyError) {
+          const historyMessage = historyError instanceof Error ? historyError.message : String(historyError);
+          console.error(cross(`The failed attempt could not be saved to history: ${historyMessage}`));
+        }
+      }
+      console.error(c.dim("Check that the vault is available and the website folder is writable."));
     } finally {
       running = false;
       if (queued) {

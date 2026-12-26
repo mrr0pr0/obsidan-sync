@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
 import { findProjectRoot, loadRawConfig } from "../../engine/config";
-import { c, check, expandHome, parseFlags, ask } from "../ui";
+import { c, check, expandHome, parseFlags, confirm } from "../ui";
 
 const CONFIG_FILES = ["config/my-quartz.ts", "config/my-quartz.json"];
 const FIXED_PATHS = [
@@ -112,12 +112,15 @@ export async function commandWipe(args: string[]): Promise<void> {
   for (const target of targets) {
     console.log(`  ${path.relative(rootDir, target) || "."}`);
   }
-  console.log(c.dim("Your Obsidian vault and unrelated public assets will be left untouched."));
+  console.log(c.dim("This permanently removes the listed project files. Your vault and unrelated public assets are not affected."));
   console.log("");
 
   if (flags.yes !== true) {
-    const answer = await ask('This cannot be undone. Type "WIPE" to confirm');
-    if (answer !== "WIPE") {
+    const approved = await confirm(
+      "Remove these generated files?",
+      "This cannot be undone. Your Obsidian vault will remain untouched."
+    );
+    if (!approved) {
       console.log(c.dim("Cancelled. No files were removed."));
       return;
     }

@@ -45,6 +45,8 @@ export interface SyncOptions {
   log?: (msg: string) => void;
   /** Called when the sync moves to a new stage. */
   onProgress?: (message: string) => void;
+  /** Called with the current file and its position in that operation. */
+  onFile?: (kind: "note" | "canvas" | "attachment", file: string, index: number, total: number) => void;
   /** Called while a child process writes directly to the terminal. */
   onExternalOutput?: (active: boolean) => void;
   /** Verbose logging of every converted note. */
@@ -66,6 +68,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   const t0 = Date.now();
   const log = opts.log ?? ((m: string) => console.log(m));
   const onProgress = opts.onProgress ?? (() => {});
+  const onFile = opts.onFile ?? (() => {});
   const onExternalOutput = opts.onExternalOutput ?? (() => {});
   const dryRun = opts.dryRun ?? false;
 
@@ -131,7 +134,8 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   onProgress(`Rendering ${noteFiles.length} notes`);
   const renderedBySlug = new Map<string, RenderedNote>();
   let cacheHits = 0;
-  for (const f of noteFiles) {
+  for (const [index, f] of noteFiles.entries()) {
+    onFile("note", f.relPath, index + 1, noteFiles.length);
     const slug = slugOf(f.relPath);
     let note: RenderedNote | null = null;
     if (!toRender.has(slug)) {
@@ -161,9 +165,10 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   // ------------------------------------------------------------- assets
   onProgress("Reading canvas boards");
   const convertedCanvases = await Promise.all(
-    canvasFiles.map((file) =>
-      parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, metaBySlug)
-    )
+    canvasFiles.map((file, index) => {
+      onFile("canvas", file.relPath, index + 1, canvasFiles.length);
+      return parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, metaBySlug);
+    })
   );
   const canvases = convertedCanvases.map(({ canvas }) => canvas);
   const canvasByRel = new Map(
@@ -288,7 +293,11 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
 
   // Stage attachments for Next dev; the production build includes public
   // files in its export. Stale attachments are removed from the managed dir.
-  for (const rel of referenced.keys()) copyAsset(config, rel);
+  let attachmentIndex = 0;
+  for (const rel of referenced.keys()) {
+    onFile("attachment", rel, ++attachmentIndex, referenced.size);
+    copyAsset(config, rel);
+  }
   for (const rel of removedAssets) removeAsset(config, rel);
 
   // Build the static site and copy its export to the configured output.

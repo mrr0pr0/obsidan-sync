@@ -58,7 +58,7 @@ export function printSummary(
   if (built) {
     console.log(
       check(
-        `Sync complete — ${summary.totalNotes} note(s) and ${summary.totalCanvases} ${canvasNoun(summary.totalCanvases)} in ${formatDuration(summary.durationMs)}`
+        `Sync complete — ${summary.totalNotes} note(s) and ${summary.totalCanvases} ${canvasNoun(summary.totalCanvases)} in ${formatDuration(summary.durationMs)} (0 failures)`
       )
     );
     if (bits.length) console.log(`  ${dot(bits.join(", "))}`);
@@ -80,7 +80,7 @@ export function printSummary(
     if (assetBits.length) console.log(`  ${dot(assetBits.join(", "))}`);
     console.log(`  ${dot(`output: ${outputDir}`)}`);
   } else {
-    console.log(check(`Already up to date — nothing to do (${formatDuration(summary.durationMs)})`));
+    console.log(check(`Already up to date — nothing to do (${formatDuration(summary.durationMs)}, 0 failures)`));
     console.log(`  ${dot(`output: ${outputDir}`)}`);
   }
   if (showNextSteps) {
