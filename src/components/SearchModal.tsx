@@ -68,7 +68,7 @@ export default function SearchModal({ open, onClose }: Props) {
           <div ref={searchRef} className="pagefind-ui" />
           {loadError && (
             <p role="alert" className="text-center text-sm text-[var(--fg-muted)]">
-              Search could not be loaded. Run <code>bun run sync</code> and reload.
+              Search could not be loaded. Run <code>bun run ob-host:sync</code> and reload.
             </p>
           )}
           <p className="mt-2 text-center text-[11px] text-[var(--fg-muted)]">
