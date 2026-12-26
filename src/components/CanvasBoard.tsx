@@ -138,8 +138,13 @@ export default function CanvasBoard({ canvas }: { canvas: CanvasPage }) {
   };
 
   return (
-    <div className="canvas-board-scroll">
-      <div className="canvas-board" style={boardStyle} aria-label={`${canvas.title} canvas`}>
+    <div
+      className="canvas-board-scroll"
+      role="region"
+      aria-label={`${canvas.title} canvas`}
+      tabIndex={0}
+    >
+      <div className="canvas-board" style={boardStyle}>
         {canvas.nodes
           .filter((node) => node.type === "group")
           .map((node) => (

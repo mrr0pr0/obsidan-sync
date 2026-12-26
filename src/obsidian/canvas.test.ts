@@ -68,6 +68,8 @@ test("renders markdown, resolves file nodes, and keeps canvas connections", asyn
     assert.match(html, /\/my-quartz-assets\/Boards\/photo\.png/);
     assert.match(html, /position:absolute/);
     assert.match(html, /position:relative/);
+    assert.match(html, /role="region"/);
+    assert.match(html, /tabindex="0"/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
