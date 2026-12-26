@@ -85,6 +85,15 @@ export async function commandInit(args: string[]): Promise<void> {
   const description =
     flags.description ? String(flags.description) : `${title} — a notes website`;
 
+  if (existsSync(configPath) && flags.yes !== true) {
+    console.log(c.yellow(`An existing config at ${path.relative(rootDir, configPath)} will be replaced.`));
+    const answer = await ask("Replace it? (y/N)", "N");
+    if (!["y", "yes"].includes(answer.toLowerCase())) {
+      console.log(c.dim("Setup cancelled. Your existing config was left unchanged."));
+      return;
+    }
+  }
+
   mkdirSync(configDir, { recursive: true });
   mkdirSync(outputDir, { recursive: true });
   writeFileSync(configPath, renderConfig(vault, output, title, description));

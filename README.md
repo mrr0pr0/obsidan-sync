@@ -118,8 +118,8 @@ successful build).
 
 | Command | Description |
 | --- | --- |
-| `init` | Interactive setup: prompts for vault path and site title, writes `config/my-quartz.ts`. Flags: `--vault`, `--title`, `--output`, `--description`. |
-| `sync` | Incremental conversion + site build. `--dry-run` previews only. |
+| `init` | Interactive setup: prompts for vault path and site title, writes `config/my-quartz.ts`. Flags: `--vault`, `--title`, `--output`, `--description`, `--yes` (replace an existing config). |
+| `sync` | Incremental conversion + site build with animated stage updates in interactive terminals. `--dry-run` previews only. |
 | `watch` | Watches the vault with chokidar (symlinks not followed) and re-syncs after the configured debounce. |
 | `wipe` | Prompts before removing project config and generated site/build data, including staged attachments and search assets; never deletes the external vault or other public assets. Stop `bun dev` first. Use `--yes` to skip confirmation. |
 

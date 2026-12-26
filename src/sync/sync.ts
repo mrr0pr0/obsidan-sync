@@ -43,6 +43,10 @@ export interface SyncOptions {
   dryRun?: boolean;
   /** Log function. Defaults to console.log. */
   log?: (msg: string) => void;
+  /** Called when the sync moves to a new stage. */
+  onProgress?: (message: string) => void;
+  /** Called while a child process writes directly to the terminal. */
+  onExternalOutput?: (active: boolean) => void;
   /** Verbose logging of every converted note. */
   verbose?: boolean;
 }
@@ -61,9 +65,12 @@ export function contentJsonPath(rootDir: string): string {
 export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): Promise<SyncResult> {
   const t0 = Date.now();
   const log = opts.log ?? ((m: string) => console.log(m));
+  const onProgress = opts.onProgress ?? (() => {});
+  const onExternalOutput = opts.onExternalOutput ?? (() => {});
   const dryRun = opts.dryRun ?? false;
 
   // ------------------------------------------------------------------ scan
+  onProgress("Scanning your vault");
   const { files, unsafeSkipped } = scanVault(config);
   const fileByRel = new Map<string, VaultFile>(files.map((f) => [f.relPath, f]));
   const noteFiles = files.filter((f) => f.isNote);
@@ -121,6 +128,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   }
 
   // ---------------------------------------------------------------- render
+  onProgress(`Rendering ${noteFiles.length} notes`);
   const renderedBySlug = new Map<string, RenderedNote>();
   let cacheHits = 0;
   for (const f of noteFiles) {
@@ -151,6 +159,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   }
 
   // ------------------------------------------------------------- assets
+  onProgress("Reading canvas boards");
   const convertedCanvases = await Promise.all(
     canvasFiles.map((file) =>
       parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, metaBySlug)
@@ -206,6 +215,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   }
 
   // --------------------------------------------------------------- output
+  onProgress("Preparing site content");
   const notes = [...renderedBySlug.values()];
   const data = assembleContent(notes, canvases, config);
 
@@ -227,6 +237,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   };
 
   if (dryRun) {
+    onProgress("Preview ready");
     summary.durationMs = Date.now() - t0;
     return { summary, built: false };
   }
@@ -253,6 +264,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
     contentChanged || missingPublicAsset || websiteSourceChanged(config.rootDir);
 
   if (!siteChanged) {
+    onProgress("Your site is already up to date");
     // Nothing to do; keep the manifest fresh (mtime-only updates included).
     persistManifest(
       config,
@@ -282,13 +294,25 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   // Build the static site and copy its export to the configured output.
   const outDir = path.join(config.rootDir, "out");
   cleanOutputDir(outDir);
-  await runNextBuild(config.rootDir);
+  onProgress("Building your website");
+  onExternalOutput(true);
+  try {
+    await runNextBuild(config.rootDir);
+  } finally {
+    onExternalOutput(false);
+  }
   const { copied, removed } = syncDir(outDir, config.outputDir);
 
   // Feeds + search index.
   writeFeeds(data, config);
   if (config.features.search) {
-    await runPagefind(config.rootDir, config.outputDir);
+    onProgress("Building the search index");
+    onExternalOutput(true);
+    try {
+      await runPagefind(config.rootDir, config.outputDir);
+    } finally {
+      onExternalOutput(false);
+    }
     ensurePagefindUi(config.rootDir, config.outputDir);
   }
 

@@ -17,6 +17,7 @@ ${c.bold("Options:")}
   init    --vault <path>  Path to the Obsidian vault
           --title <name>  Site title
           --output <dir>  Where to write the website (default: ./dist)
+          --yes           Replace an existing config without asking
   sync    --dry-run       Show what would change without writing anything
   watch   (uses sync.debounce from the config, default 2000ms)
   wipe    --yes           Skip the confirmation prompt

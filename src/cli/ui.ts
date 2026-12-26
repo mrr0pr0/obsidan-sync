@@ -23,6 +23,84 @@ export const check = (s: string) => c.green(`✓ ${s}`);
 export const cross = (s: string) => c.red(`✗ ${s}`);
 export const dot = (s: string) => c.dim(`· ${s}`);
 
+export interface Spinner {
+  update(message: string): void;
+  info(message: string): void;
+  pause(): void;
+  resume(): void;
+  stop(finalMessage?: string): void;
+}
+
+export function startSpinner(message: string): Spinner {
+  const canAnimate = Boolean(process.stdout.isTTY && !process.env.CI);
+  let currentMessage = message;
+  let stopped = false;
+
+  if (!canAnimate) {
+    console.log(`${c.cyan("›")} ${message}`);
+    return {
+      update(nextMessage) {
+        if (stopped || nextMessage === currentMessage) return;
+        currentMessage = nextMessage;
+        console.log(`${c.dim("›")} ${nextMessage}`);
+      },
+      info(line) {
+        if (!stopped) console.log(c.dim(line));
+      },
+      pause() {},
+      resume() {},
+      stop(finalMessage) {
+        if (stopped) return;
+        stopped = true;
+        if (finalMessage) console.log(finalMessage);
+      },
+    };
+  }
+
+  const frames = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+  let frame = 0;
+  const render = () => {
+    process.stdout.write(`\r\x1b[2K${c.cyan(frames[frame++ % frames.length])} ${currentMessage}`);
+  };
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const resume = () => {
+    if (stopped || timer) return;
+    render();
+    timer = setInterval(render, 80);
+  };
+  const pause = () => {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = undefined;
+    process.stdout.write("\r\x1b[2K");
+  };
+  resume();
+
+  return {
+    update(nextMessage) {
+      if (stopped) return;
+      currentMessage = nextMessage;
+      render();
+    },
+    info(line) {
+      if (stopped) return;
+      pause();
+      console.log(c.dim(line));
+      resume();
+    },
+    pause,
+    resume,
+    stop(finalMessage) {
+      if (stopped) return;
+      stopped = true;
+      if (timer) clearInterval(timer);
+      timer = undefined;
+      process.stdout.write("\r\x1b[2K");
+      if (finalMessage) console.log(finalMessage);
+    },
+  };
+}
+
 /** Interactive prompt. */
 export async function ask(question: string, fallback?: string): Promise<string> {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
