@@ -1,13 +1,13 @@
-# my-quartz
+# Ob-host
 
 Turn an existing Obsidian vault into a static website — no vault modifications,
 no build step to learn, one command per sync.
 
 ```
-npx my-quartz init     # point at your vault, create config/my-quartz.ts
-npx my-quartz sync     # (re)build the static site from the vault
-npx my-quartz watch    # re-sync automatically as the vault changes
-npx my-quartz wipe     # remove the config and generated site/build data
+npx ob-host init       # point at your vault, create config/my-quartz.ts
+npx ob-host sync       # (re)build the static site from the vault
+npx ob-host watch      # re-sync automatically as the vault changes
+npx ob-host wipe       # remove the config and generated site/build data
 ```
 
 ## Features
@@ -27,8 +27,9 @@ npx my-quartz wipe     # remove the config and generated site/build data
   copied into the project or modified; files matching
   `.obsidian/**`, `.trash/**` and your own `exclude` globs are never copied;
   symlinks that escape the vault are refused; stale files are deleted *only*
-  inside the output directory or the dedicated `public/my-quartz-assets/`
-  staging directory; the output dir must not overlap the vault.
+  inside the output directory or the dedicated `public/my-quartz-assets/` and
+  `public/pagefind/` staging directories; the output dir must not overlap the
+  vault.
   `sync --dry-run` previews changes without writing anything.
 - **Static site features** — responsive layout, dark/light theme with a
   no-flash init script, Pagefind full-text search (`⌘/Ctrl + K`), sidebar
@@ -45,8 +46,8 @@ npx my-quartz wipe     # remove the config and generated site/build data
 bun install
 
 # Connect your Obsidian vault; it remains outside this project
-npx my-quartz init --vault ~/Obsidian --title "My Notes"
-npx my-quartz sync
+npx ob-host init --vault ~/Obsidian --title "My Notes"
+npx ob-host sync
 ```
 
 The website is written to the configured output directory (`dist/` by
@@ -62,7 +63,7 @@ Search is powered by [Pagefind](https://pagefind.dev) and is generated during
 
 ## Configuration
 
-`npx my-quartz init` writes `config/my-quartz.ts`:
+`npx ob-host init` writes `config/my-quartz.ts`:
 
 ```ts
 import type { MyQuartzConfig } from "../src/engine/types";
@@ -103,6 +104,7 @@ dist/                       # the static site (safe to delete and re-sync)
   sitemap.xml
 
 public/my-quartz-assets/    # attachment staging for `bun dev`; managed by sync
+public/pagefind/            # search assets for `bun dev`; managed by sync
 src/content/content.json    # typed content island the site reads
 .my-quartz/                 # manifest, render cache, build marker (never published)
 ```
@@ -118,12 +120,12 @@ successful build).
 | `init` | Interactive setup: prompts for vault path and site title, writes `config/my-quartz.ts`. Flags: `--vault`, `--title`, `--output`, `--description`. |
 | `sync` | Incremental conversion + site build. `--dry-run` previews only. |
 | `watch` | Watches the vault with chokidar (symlinks not followed) and re-syncs after the configured debounce. |
-| `wipe` | Prompts before removing project config and generated site/build data, including staged attachments; never deletes the external vault or other public assets. Stop `bun dev` first. Use `--yes` to skip confirmation. |
+| `wipe` | Prompts before removing project config and generated site/build data, including staged attachments and search assets; never deletes the external vault or other public assets. Stop `bun dev` first. Use `--yes` to skip confirmation. |
 
 ## Project layout
 
 ```
-bin/my-quartz.js        CLI entry (spawns tsx, no separate build step)
+bin/ob-host.js          CLI entry (spawns tsx, no separate build step)
 src/cli/                commands: init, sync, watch
 src/obsidian/           vault scanning, canvas parsing, wikilink/asset resolution, plugins
 src/engine/             config, conversion, content assembly, feeds, URLs

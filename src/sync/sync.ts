@@ -289,7 +289,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   writeFeeds(data, config);
   if (config.features.search) {
     await runPagefind(config.rootDir, config.outputDir);
-    ensurePagefindUi(config.outputDir);
+    ensurePagefindUi(config.rootDir, config.outputDir);
   }
 
   // Record that the current website source has been built.

@@ -12,7 +12,7 @@ export async function commandWatch(args: string[]): Promise<void> {
   const debounce = config.sync.debounce ?? 2000;
 
   console.log("");
-  console.log(c.bold("  my-quartz watch"));
+  console.log(c.bold("  Ob-host watch"));
   console.log(`  ${dot(`vault: ${config.vaultDir}`)}`);
   console.log(`  ${dot(`debounce: ${debounce}ms`)} `);
   console.log("  " + check("watching for changes"));

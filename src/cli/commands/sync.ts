@@ -8,7 +8,7 @@ export async function commandSync(args: string[]): Promise<void> {
   const dryRun = flags["dry-run"] === true;
 
   const config = await loadConfig();
-  console.log(c.bold(`  my-quartz ${dryRun ? "sync --dry-run" : "sync"}`));
+  console.log(c.bold(`  Ob-host ${dryRun ? "sync --dry-run" : "sync"}`));
 
   const { summary, built } = await runSync(config, { dryRun });
   printSummary(summary, config.rootDir, config.outputDir, built);

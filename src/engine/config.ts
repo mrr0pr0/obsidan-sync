@@ -43,7 +43,7 @@ export function findProjectRoot(start: string): string {
     const parent = path.dirname(dir);
     if (parent === dir) {
       throw new Error(
-        `Could not find the my-quartz project (no package.json found in or above ${start}).`
+        `Could not find the Ob-host project (no package.json found in or above ${start}).`
       );
     }
     dir = parent;
@@ -77,7 +77,7 @@ export async function loadConfig(cwd: string = process.cwd()): Promise<ResolvedC
   const configPath = candidates.find((p) => existsSync(p));
   if (!configPath) {
     throw new ConfigError(
-      `No configuration found. Expected one of:\n  ${candidates.join("\n  ")}\n\nRun \`npx my-quartz init\` first to create one.`
+      `No configuration found. Expected one of:\n  ${candidates.join("\n  ")}\n\nRun \`npx ob-host init\` first to create one.`
     );
   }
 

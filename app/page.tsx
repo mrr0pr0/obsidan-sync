@@ -61,7 +61,7 @@ export default function HomePage() {
             Nothing to show yet
           </h2>
           <p className="mt-2 text-sm text-[var(--fg-muted)]">
-            Run <code className="font-mono">npx my-quartz sync</code> to publish
+            Run <code className="font-mono">npx ob-host sync</code> to publish
             your vault.
           </p>
         </div>

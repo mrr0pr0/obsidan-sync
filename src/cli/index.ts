@@ -5,13 +5,13 @@ import { commandWatch } from "./commands/watch";
 import { commandWipe } from "./commands/wipe";
 
 const HELP = `
-${c.bold("my-quartz")} — turn an Obsidian vault into a static website
+${c.bold("Ob-host")} — turn an Obsidian vault into a static website
 
 ${c.bold("Usage:")}
-  npx my-quartz init        Connect a vault and create config/my-quartz.ts
-  npx my-quartz sync        Convert the vault and (re)build the website
-  npx my-quartz watch       Re-sync automatically as the vault changes
-  npx my-quartz wipe        Remove the project config and generated site data
+  npx ob-host init       Connect a vault and create config/my-quartz.ts
+  npx ob-host sync       Convert the vault and (re)build the website
+  npx ob-host watch      Re-sync automatically as the vault changes
+  npx ob-host wipe       Remove the project config and generated site data
 
 ${c.bold("Options:")}
   init    --vault <path>  Path to the Obsidian vault
@@ -22,11 +22,11 @@ ${c.bold("Options:")}
   wipe    --yes           Skip the confirmation prompt
 
 Examples:
-  npx my-quartz init --vault ~/Obsidian --title "My Notes"
-  npx my-quartz sync
-  npx my-quartz sync --dry-run
-  npx my-quartz watch
-  npx my-quartz wipe
+  npx ob-host init --vault ~/Obsidian --title "My Notes"
+  npx ob-host sync
+  npx ob-host sync --dry-run
+  npx ob-host watch
+  npx ob-host wipe
 `;
 
 async function main(): Promise<void> {

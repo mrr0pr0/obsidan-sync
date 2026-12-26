@@ -4,8 +4,8 @@ import { c, check, parseFlags, expandHome, ask } from "../ui";
 
 function renderConfig(vault: string, output: string, title: string, description: string): string {
   return `/**
- * my-quartz configuration.
- * Edit this file, then re-run \`my-quartz sync\` (or keep \`my-quartz watch\` running).
+ * Ob-host configuration.
+ * Edit this file, then re-run \`ob-host sync\` (or keep \`ob-host watch\` running).
  */
 const config = {
   /** Path to the Obsidian vault. */
@@ -89,7 +89,7 @@ export async function commandInit(args: string[]): Promise<void> {
   console.log(check(`config written to ${path.relative(rootDir, configPath)}`));
   console.log(check(`output directory: ${outputDir}`));
   console.log("");
-  console.log(`  ${c.bold("Next:")} ${c.cyan("npx my-quartz sync")}  ${c.dim("(build the website now)")}`);
-  console.log(`  ${c.dim("or")}    ${c.cyan("npx my-quartz watch")} ${c.dim("(keep it in sync automatically)")}`);
+  console.log(`  ${c.bold("Next:")} ${c.cyan("npx ob-host sync")}  ${c.dim("(build the website now)")}`);
+  console.log(`  ${c.dim("or")}    ${c.cyan("npx ob-host watch")} ${c.dim("(keep it in sync automatically)")}`);
   console.log("");
 }

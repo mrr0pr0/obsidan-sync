@@ -2,7 +2,7 @@
 "use strict";
 
 /**
- * my-quartz CLI entry point.
+ * Ob-host CLI entry point.
  *
  * Runs the TypeScript CLI source through tsx so the tool works straight
  * from a checkout (no build step required).

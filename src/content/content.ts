@@ -11,7 +11,7 @@ import { tagSlug } from "@/engine/urls";
 /**
  * The generated content island.
  *
- * `my-quartz sync` rewrites `content.json` after every vault scan; this
+ * `ob-host sync` rewrites `content.json` after every vault scan; this
  * module is the single typed entry point the website imports so the rest of
  * the app never touches the raw JSON.
  *

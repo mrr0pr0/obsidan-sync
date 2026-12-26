@@ -1,10 +1,10 @@
 {
-  "name": "my-quartz",
+  "name": "ob-host",
   "version": "0.1.0",
   "private": true,
   "description": "Turn an existing Obsidian vault into a beautiful static website with one simple sync command.",
   "bin": {
-    "my-quartz": "bin/my-quartz.js"
+    "ob-host": "bin/ob-host.js"
   },
   "engines": {
     "node": ">=18"
@@ -14,9 +14,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "init": "node bin/my-quartz.js init",
-    "sync": "node bin/my-quartz.js sync",
-    "watch": "node bin/my-quartz.js watch",
+    "init": "node bin/ob-host.js init",
+    "sync": "node bin/ob-host.js sync",
+    "watch": "node bin/ob-host.js watch",
     "pagefind": "pagefind"
   },
   "dependencies": {

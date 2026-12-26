@@ -10,6 +10,7 @@ const FIXED_PATHS = [
   "out",
   "dist",
   "public/my-quartz-assets",
+  "public/pagefind",
   "src/content/content.json",
 ];
 const PROTECTED_OUTPUT_ROOTS = new Set([
@@ -59,7 +60,7 @@ function assertSafeOutput(rootDir: string, outputDir: string): void {
 export async function commandWipe(args: string[]): Promise<void> {
   const flags = parseFlags(args);
   if (Object.keys(flags).some((key) => key !== "yes") || (flags.yes !== undefined && flags.yes !== true)) {
-    throw new Error('Usage: my-quartz wipe [--yes]');
+    throw new Error('Usage: ob-host wipe [--yes]');
   }
 
   const rootDir = findProjectRoot(process.cwd());
@@ -103,7 +104,7 @@ export async function commandWipe(args: string[]): Promise<void> {
 
   const devLock = path.join(rootDir, ".next", "dev", "lock");
   if (existsSync(devLock)) {
-    throw new Error("Stop the running `bun dev` server with Ctrl+C, then run `npx my-quartz wipe` again.");
+    throw new Error("Stop the running `bun dev` server with Ctrl+C, then run `npx ob-host wipe` again.");
   }
 
   console.log(c.bold("This removes the project config and generated site/build data:"));
@@ -128,5 +129,5 @@ export async function commandWipe(args: string[]): Promise<void> {
 
   console.log("");
   console.log("The external vault is untouched. Stop any site server and refresh or close the browser tab.");
-  console.log(`Run ${c.cyan("npx my-quartz init")} to connect a vault again.`);
+  console.log(`Run ${c.cyan("npx ob-host init")} to connect a vault again.`);
 }

@@ -1,6 +1,7 @@
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   rmSync,
@@ -157,13 +158,38 @@ export function writeFeeds(data: ContentData, config: ResolvedConfig): void {
   writeFileSync(path.join(config.outputDir, "sitemap.xml"), buildSitemap(data, config));
 }
 
-/**
- * Ensure the Pagefind UI assets are available in the site.
- * Pagefind >= 1.5 writes pagefind-component-ui.{js,css} into the `pagefind/`
- * directory itself; the layout references them from there.
- */
-export function ensurePagefindUi(outputDir: string): void {
-  void outputDir; // assets live inside <output>/pagefind/ written by runPagefind
+/** Stage Pagefind's generated bundle where Next dev serves public assets. */
+export function ensurePagefindUi(rootDir: string, outputDir: string): void {
+  const source = path.join(outputDir, "pagefind");
+  const target = path.join(rootDir, "public", "pagefind");
+  const publicDir = path.join(rootDir, "public");
+  const relativeSource = path.relative(target, source);
+  const relativeTarget = path.relative(source, target);
+  const overlaps = (relative: string) =>
+    relative === "" ||
+    (relative !== ".." &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative));
+
+  if (overlaps(relativeSource) || overlaps(relativeTarget)) {
+    throw new Error("The site output directory cannot overlap public/pagefind.");
+  }
+  if (!existsSync(path.join(source, "pagefind-ui.js"))) {
+    throw new Error(`Pagefind UI bundle was not generated in ${source}.`);
+  }
+  if (lstatSync(publicDir, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new Error(`Refusing to stage Pagefind assets through a symbolic link: ${publicDir}.`);
+  }
+  const targetStats = lstatSync(target, { throwIfNoEntry: false });
+  if (targetStats) {
+    if (!targetStats.isDirectory()) {
+      throw new Error(`Refusing to replace non-directory Pagefind assets at ${target}.`);
+    }
+    rmSync(target, { recursive: true, force: true });
+  }
+
+  mkdirSync(path.dirname(target), { recursive: true });
+  cpSync(source, target, { recursive: true });
 }
 
 /** Run Pagefind over the generated site (writes pagefind.js + pagefind/). */
