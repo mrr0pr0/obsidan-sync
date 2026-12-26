@@ -58,6 +58,8 @@ function CanvasNodeView({
 }) {
   const color = nodeColor(node.color);
   const style: CSSProperties = {
+    position: "absolute",
+    zIndex: node.type === "group" ? 0 : 1,
     left: node.x - minX + PADDING,
     top: node.y - minY + PADDING,
     width: node.width,
@@ -128,7 +130,12 @@ export default function CanvasBoard({ canvas }: { canvas: CanvasPage }) {
   const maxY = Math.max(360, ...canvas.nodes.map((node) => node.y + node.height));
   const width = maxX - minX + PADDING * 2;
   const height = maxY - minY + PADDING * 2;
-  const boardStyle: CSSProperties = { width, height };
+  const boardStyle: CSSProperties = {
+    position: "relative",
+    minWidth: "100%",
+    width,
+    height,
+  };
 
   return (
     <div className="canvas-board-scroll">
@@ -143,6 +150,14 @@ export default function CanvasBoard({ canvas }: { canvas: CanvasPage }) {
           width={width}
           height={height}
           viewBox={`0 0 ${width} ${height}`}
+          style={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            zIndex: 0,
+            overflow: "visible",
+            pointerEvents: "none",
+          }}
           aria-hidden="true"
         >
           <defs>
