@@ -56,7 +56,7 @@ export default function HomePage() {
 
       {isEmptyVault() ? (
         <div className="card mx-auto max-w-md p-10 text-center">
-          <p className="text-4xl">📝</p>
+          <p className="text-4xl">ERROR</p>
           <h2 className="mt-3 text-lg font-semibold text-[var(--fg)]">
             Nothing to show yet
           </h2>

@@ -1,12 +1,14 @@
 import { c, check, cross, dot } from "../ui";
 import { formatDuration } from "../../engine/utils";
+import path from "node:path";
 
 /** Shared summary printer for sync + watch. */
 export function printSummary(
   summary: import("../../engine/types").SyncSummary,
   rootDir: string,
   outputDir: string,
-  built: boolean
+  built: boolean,
+  showNextSteps = false
 ): void {
   const bits: string[] = [];
   if (summary.newNotes.length) bits.push(`${summary.newNotes.length} new`);
@@ -56,7 +58,7 @@ export function printSummary(
   if (built) {
     console.log(
       check(
-        `synced ${summary.totalNotes} note(s) and ${summary.totalCanvases} ${canvasNoun(summary.totalCanvases)} in ${formatDuration(summary.durationMs)}`
+        `Sync complete — ${summary.totalNotes} note(s) and ${summary.totalCanvases} ${canvasNoun(summary.totalCanvases)} in ${formatDuration(summary.durationMs)}`
       )
     );
     if (bits.length) console.log(`  ${dot(bits.join(", "))}`);
@@ -78,11 +80,14 @@ export function printSummary(
     if (assetBits.length) console.log(`  ${dot(assetBits.join(", "))}`);
     console.log(`  ${dot(`output: ${outputDir}`)}`);
   } else {
-    console.log(check(`up to date — nothing to do (${formatDuration(summary.durationMs)})`));
+    console.log(check(`Already up to date — nothing to do (${formatDuration(summary.durationMs)})`));
     console.log(`  ${dot(`output: ${outputDir}`)}`);
   }
+  if (showNextSteps) {
+    const relativeOutput = path.relative(rootDir, outputDir) || ".";
+    console.log(`  ${dot(`preview locally: npx serve ${JSON.stringify(relativeOutput)}`)}`);
+  }
   console.log("");
-  void rootDir;
 }
 
 function canvasNoun(count: number): string {

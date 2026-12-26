@@ -107,20 +107,23 @@ export async function commandWipe(args: string[]): Promise<void> {
     throw new Error("Stop the running `bun dev` server with Ctrl+C, then run `npx ob-host wipe` again.");
   }
 
-  console.log(c.bold("This removes the project config and generated site/build data:"));
+  console.log("");
+  console.log(c.yellow(c.bold("You're about to remove Ob-host's generated files:")));
   for (const target of targets) {
     console.log(`  ${path.relative(rootDir, target) || "."}`);
   }
-  console.log(c.dim("Your Obsidian vault and other public assets will not be deleted."));
+  console.log(c.dim("Your Obsidian vault and unrelated public assets will be left untouched."));
+  console.log("");
 
   if (flags.yes !== true) {
-    const answer = await ask('Type "WIPE" to continue');
+    const answer = await ask('This cannot be undone. Type "WIPE" to confirm');
     if (answer !== "WIPE") {
-      console.log(c.yellow("Wipe cancelled."));
+      console.log(c.dim("Cancelled. No files were removed."));
       return;
     }
   }
 
+  console.log("");
   for (const target of targets) {
     if (!existsSync(target)) continue;
     rmSync(target, { recursive: true, force: true });
@@ -128,6 +131,8 @@ export async function commandWipe(args: string[]): Promise<void> {
   }
 
   console.log("");
-  console.log("The external vault is untouched. Stop any site server and refresh or close the browser tab.");
-  console.log(`Run ${c.cyan("npx ob-host init")} to connect a vault again.`);
+  console.log(c.green(c.bold("Wipe complete.")));
+  console.log("Your Obsidian vault was not changed.");
+  console.log(`To set up again, run ${c.cyan("npx ob-host init")}.`);
+  console.log("");
 }

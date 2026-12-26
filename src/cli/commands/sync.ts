@@ -11,5 +11,5 @@ export async function commandSync(args: string[]): Promise<void> {
   console.log(c.bold(`  Ob-host ${dryRun ? "sync --dry-run" : "sync"}`));
 
   const { summary, built } = await runSync(config, { dryRun });
-  printSummary(summary, config.rootDir, config.outputDir, built);
+  printSummary(summary, config.rootDir, config.outputDir, built, true);
 }
