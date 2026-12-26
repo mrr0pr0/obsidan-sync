@@ -254,6 +254,7 @@ function resolveStandardLink(node: Link | Image, ctx: ObsidianRenderContext): Li
  * remark plugin implementing Obsidian extensions:
  *  - [[Wiki-Links]] with optional |Alias and #Heading
  *  - ![[Embeds]] for images, attachments and notes
+ *  - links and embeds to published canvas pages
  *  - inline #tags
  *  - relative Markdown links/images to vault files
  */

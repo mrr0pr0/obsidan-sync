@@ -26,7 +26,7 @@ export interface CanvasManifestEntry extends ManifestEntry {
 
 export interface Manifest {
   version: 1;
-  /** Index signature: identifies the set of resolvable names (notes + aliases). */
+  /** Index signature for resolvable note, asset, and canvas names. */
   indexSignature: string;
   notes: Record<string, NoteManifestEntry>;
   assets: Record<string, AssetManifestEntry>;
