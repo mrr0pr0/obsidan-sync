@@ -134,10 +134,7 @@ export interface ContentData {
   tags: TagInfo[];
   noteCount: number;
   hasMermaid: boolean;
-  /**
-   * Base path of copied attachments in the published site. Empty string:
-   * attachments keep their vault-relative path at the site root.
-   */
+  /** Base URL path of copied attachments in the published site. */
   assetBase: string;
 }
 

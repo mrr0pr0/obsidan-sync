@@ -92,6 +92,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   const assetIndex = new AssetIndex(assetFiles);
 
   const signatureSource = [
+    ASSET_BASE,
     ...indexEntries.flatMap((e) => e.keys),
     ...assetFiles.map((f) => f.relPath),
   ]
@@ -195,7 +196,13 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
     removedNoteRels.length > 0 ||
     assetChangeCount > 0 ||
     !existsSync(contentJsonPath(config.rootDir));
-  const siteChanged = contentChanged || websiteSourceChanged(config.rootDir);
+  const missingPublicAsset = [...referenced.keys()].some((rel) =>
+    !existsSync(
+      path.join(config.rootDir, "public", ASSET_BASE.slice(1), ...rel.split("/"))
+    )
+  );
+  const siteChanged =
+    contentChanged || missingPublicAsset || websiteSourceChanged(config.rootDir);
 
   if (!siteChanged) {
     // Nothing to do; keep the manifest fresh (mtime-only updates included).
@@ -209,18 +216,16 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   mkdirSync(path.dirname(contentPath), { recursive: true });
   writeFileSync(contentPath, JSON.stringify(data));
 
-  // Attachments: (re)copy every referenced file — cheap, and it keeps the
-  // output complete even when the directory was deleted or moved. Stale
-  // attachments (no longer referenced) are removed.
+  // Stage attachments for Next dev; the production build includes public
+  // files in its export. Stale attachments are removed from the managed dir.
   for (const rel of referenced.keys()) copyAsset(config, rel);
   for (const rel of removedAssets) removeAsset(config, rel);
 
-  // Build the static site. Currently referenced attachments are protected
-  // so the stale-page sweep never deletes them.
+  // Build the static site and copy its export to the configured output.
   const outDir = path.join(config.rootDir, "out");
   cleanOutputDir(outDir);
   await runNextBuild(config.rootDir);
-  const { copied, removed } = syncDir(outDir, config.outputDir, new Set(referenced.keys()));
+  const { copied, removed } = syncDir(outDir, config.outputDir);
 
   // Feeds + search index.
   writeFeeds(data, config);

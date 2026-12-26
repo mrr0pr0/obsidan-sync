@@ -10,6 +10,7 @@ import {
 import path from "node:path";
 import { spawn } from "node:child_process";
 import type { ContentData, ResolvedConfig } from "../engine/types";
+import { ASSET_BASE } from "../engine/content";
 import { buildRss } from "../engine/feed";
 import { buildSitemap } from "../engine/sitemap";
 
@@ -87,15 +88,10 @@ export function listFiles(dir: string): string[] {
 
 /**
  * Copy the Next.js export into the output directory and remove stale pages.
- *
- * `protectedFiles` lists engine-managed output files (currently referenced
- * attachments, as vault-relative paths) that must never be copied over or
- * deleted by this pass.
  */
 export function syncDir(
   src: string,
-  dest: string,
-  protectedFiles: ReadonlySet<string> = new Set()
+  dest: string
 ): { copied: number; removed: number } {
   let copied = 0;
   let removed = 0;
@@ -104,7 +100,7 @@ export function syncDir(
   const srcFiles = listFiles(src);
   for (const rel of srcFiles) {
     const toTop = rel.split("/")[0];
-    if (PROTECTED.has(toTop) || protectedFiles.has(rel)) {
+    if (PROTECTED.has(toTop)) {
       // Engine-managed file: always let the existing engine version win.
       continue;
     }
@@ -123,7 +119,7 @@ export function syncDir(
   const destFiles = listFiles(dest);
   for (const rel of destFiles) {
     const top = rel.split("/")[0];
-    if (PROTECTED.has(top) || protectedFiles.has(rel)) continue;
+    if (PROTECTED.has(top)) continue;
     if (!srcFiles.includes(rel)) {
       rmSync(path.join(dest, ...rel.split("/")), { force: true });
       removed++;
@@ -133,24 +129,25 @@ export function syncDir(
 }
 
 /**
- * Copy one attachment into the output, mirroring its vault-relative path
- * (so vault `assets/pic.png` is published at `<output>/assets/pic.png`).
+ * Stage one attachment in Next's public directory for dev and static export.
  */
 export function copyAsset(config: ResolvedConfig, vaultRelPath: string): void {
   const from = path.join(config.vaultDir, ...vaultRelPath.split("/"));
-  const to = path.join(config.outputDir, ...vaultRelPath.split("/"));
+  const assetDir = path.join(config.rootDir, "public", ASSET_BASE.slice(1));
+  const to = path.join(assetDir, ...vaultRelPath.split("/"));
   if (!existsSync(from)) return;
-  const inside = to.startsWith(config.outputDir + path.sep);
-  if (!inside) return; // never write outside the output directory
+  const inside = to.startsWith(assetDir + path.sep);
+  if (!inside) return; // never write outside the managed public directory
   mkdirSync(path.dirname(to), { recursive: true });
   cpSync(from, to);
 }
 
-/** Delete one attachment from the output (only ever inside the output dir). */
+/** Delete one staged attachment (only ever inside the managed public directory). */
 export function removeAsset(config: ResolvedConfig, vaultRelPath: string): void {
-  const to = path.join(config.outputDir, ...vaultRelPath.split("/"));
-  const inside = to.startsWith(config.outputDir + path.sep);
-  if (!inside) return; // never delete outside the output directory
+  const assetDir = path.join(config.rootDir, "public", ASSET_BASE.slice(1));
+  const to = path.join(assetDir, ...vaultRelPath.split("/"));
+  const inside = to.startsWith(assetDir + path.sep);
+  if (!inside) return; // never delete outside the managed public directory
   rmSync(to, { force: true });
 }
 

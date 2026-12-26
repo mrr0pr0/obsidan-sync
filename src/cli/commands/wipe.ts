@@ -9,6 +9,7 @@ const FIXED_PATHS = [
   ".my-quartz",
   "out",
   "dist",
+  "public/my-quartz-assets",
   "src/content/content.json",
 ];
 const PROTECTED_OUTPUT_ROOTS = new Set([
@@ -109,7 +110,7 @@ export async function commandWipe(args: string[]): Promise<void> {
   for (const target of targets) {
     console.log(`  ${path.relative(rootDir, target) || "."}`);
   }
-  console.log(c.dim("Your Obsidian vault and public assets will not be deleted."));
+  console.log(c.dim("Your Obsidian vault and other public assets will not be deleted."));
 
   if (flags.yes !== true) {
     const answer = await ask('Type "WIPE" to continue');

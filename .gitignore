@@ -19,6 +19,7 @@
 
 # generated site output (my-quartz sync target)
 /dist/
+/public/my-quartz-assets/
 
 # my-quartz state (manifest, render cache, build marker)
 /.my-quartz/

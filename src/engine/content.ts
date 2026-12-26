@@ -1,11 +1,7 @@
 import type { ContentData, PublishedNote, ResolvedConfig, RenderedNote, TagInfo } from "./types";
 
-/**
- * Base path of published attachments. Empty: attachments keep their
- * vault-relative path at the site root (e.g. vault `assets/pic.png` →
- * site `/assets/pic.png`), mirroring the vault's folder structure.
- */
-export const ASSET_BASE = "";
+/** Attachments are staged in `public` for dev and included in static exports. */
+export const ASSET_BASE = "/my-quartz-assets";
 
 /** Assemble the publishable content model (what the website reads). */
 export function assembleContent(
