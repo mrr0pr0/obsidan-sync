@@ -8,10 +8,10 @@ const HELP = `
 ${c.bold("Ob-host")} — turn an Obsidian vault into a static website
 
 ${c.bold("Usage:")}
-  npx ob-host init       Connect a vault and create config/my-quartz.ts
-  npx ob-host sync       Convert the vault and (re)build the website
-  npx ob-host watch      Re-sync automatically as the vault changes
-  npx ob-host wipe       Remove the project config and generated site data
+  bun run ob-host:init   Connect a vault and create config/my-quartz.ts
+  bun run ob-host:sync   Convert the vault and (re)build the website
+  bun run ob-host:watch  Re-sync automatically as the vault changes
+  bun run ob-host:wipe   Remove the project config and generated site data
 
 ${c.bold("Options:")}
   init    --vault <path>  Path to the Obsidian vault
@@ -22,11 +22,11 @@ ${c.bold("Options:")}
   wipe    --yes           Skip the confirmation prompt
 
 Examples:
-  npx ob-host init --vault ~/Obsidian --title "My Notes"
-  npx ob-host sync
-  npx ob-host sync --dry-run
-  npx ob-host watch
-  npx ob-host wipe
+  bun run ob-host:init --vault ~/Obsidian --title "My Notes"
+  bun run ob-host:sync
+  bun run ob-host:sync --dry-run
+  bun run ob-host:watch
+  bun run ob-host:wipe
 `;
 
 async function main(): Promise<void> {

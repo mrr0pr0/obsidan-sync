@@ -17,6 +17,7 @@
     "ob-host:init": "node bin/ob-host.js init",
     "ob-host:sync": "node bin/ob-host.js sync",
     "ob-host:watch": "node bin/ob-host.js watch",
+    "ob-host:wipe": "node bin/ob-host.js wipe",
     "pagefind": "pagefind"
   },
   "dependencies": {
