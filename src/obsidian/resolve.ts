@@ -107,6 +107,54 @@ export class AssetIndex {
   }
 }
 
+/** Index of canvas files so links can target their published board pages. */
+export class CanvasIndex {
+  private byRel = new Map<string, string>();
+  private byBase = new Map<string, Set<string>>();
+
+  constructor(files: VaultFile[]) {
+    for (const file of files) {
+      if (!file.isCanvas) continue;
+      const slug = file.relPath.replace(/\.canvas$/i, "");
+      const rel = normalizeRef(file.relPath).toLowerCase();
+      const relWithoutExt = rel.replace(/\.canvas$/i, "");
+      this.byRel.set(rel, slug);
+      this.byRel.set(relWithoutExt, slug);
+
+      const base = path.posix.basename(rel);
+      for (const key of [base, base.replace(/\.canvas$/i, "")]) {
+        const matches = this.byBase.get(key) ?? new Set<string>();
+        matches.add(slug);
+        this.byBase.set(key, matches);
+      }
+    }
+  }
+
+  /** Resolve a canvas reference relative to its source file, or by unique name. */
+  resolve(ref: string, sourceDir: string): string | null {
+    const clean = normalizeRef(ref);
+    if (!clean) return null;
+
+    const candidates = sourceDir
+      ? [path.posix.join(sourceDir, clean), clean]
+      : [clean];
+    for (const candidate of candidates) {
+      const key = normalizeRef(candidate).toLowerCase();
+      const slug =
+        this.byRel.get(key) ??
+        this.byRel.get(key.replace(/\.canvas$/i, "")) ??
+        this.byRel.get(`${key}.canvas`);
+      if (slug) return slug;
+    }
+
+    const base = path.posix.basename(clean).toLowerCase();
+    const matches =
+      this.byBase.get(base) ??
+      this.byBase.get(base.replace(/\.canvas$/i, ""));
+    return matches?.size === 1 ? [...matches][0] : null;
+  }
+}
+
 function normalizeRef(ref: string): string {
   return ref
     .trim()

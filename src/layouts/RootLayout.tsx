@@ -79,7 +79,9 @@ export default function RootLayout({ children, features, title, sidebar }: Props
           aria-hidden
         />
       )}
-      <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {features.search && (
+        <SearchModal open={searchOpen} onClose={() => setSearchOpen(false)} />
+      )}
       <footer className="border-t border-[var(--border)] py-6 text-center text-xs text-[var(--fg-muted)]">
         Built with <span className="font-semibold text-[var(--fg)]">my-quartz</span>
         {" · "}

@@ -1,7 +1,8 @@
 import type { Link, Image, Html, Root, RootContent, Text } from "mdast";
 import path from "node:path";
-import { NoteIndex, AssetIndex } from "../resolve";
+import { NoteIndex, AssetIndex, CanvasIndex } from "../resolve";
 import type { NoteMeta } from "../meta";
+import { canvasUrl } from "../../engine/urls";
 
 /** Image extensions that render inline; everything else becomes a file link. */
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", "bmp", "ico"]);
@@ -9,6 +10,7 @@ const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "svg", "avif", 
 export interface ObsidianRenderContext {
   noteIndex: NoteIndex;
   assetIndex: AssetIndex;
+  canvasIndex: CanvasIndex;
   /** slug -> metadata, used to render note embed cards. */
   noteMeta: Map<string, NoteMeta>;
   /** Vault-relative directory of the note being rendered. */
@@ -86,6 +88,10 @@ function embedNoteHtml(slug: string, meta: NoteMeta | undefined, ctx: ObsidianRe
   return `<aside class="embed-note"><a class="embed-note-title" href="${url}">${title}</a>${desc}<div class="embed-note-meta">${read}${tags ? `<span class="embed-note-tags">${tags}</span>` : ""}</div></aside>`;
 }
 
+function embedCanvasHtml(slug: string, label: string): string {
+  return `<a class="canvas-embed" href="${canvasUrl(slug)}">${escapeHtml(label)}</a>`;
+}
+
 function brokenEmbedHtml(target: string): string {
   return `<span class="broken-link" title="Embed not found">![[${escapeHtml(target)}]]</span>`;
 }
@@ -136,6 +142,10 @@ function wikilinkNode(m: RegExpExecArray, ctx: ObsidianRenderContext): RootConte
       ctx.onNoteLink(slug);
       return htmlNode(embedNoteHtml(slug, ctx.noteMeta.get(slug), ctx));
     }
+    const canvasSlug = ctx.canvasIndex.resolve(target, ctx.noteDir);
+    if (canvasSlug) {
+      return htmlNode(embedCanvasHtml(canvasSlug, alias ?? path.posix.basename(canvasSlug)));
+    }
     return htmlNode(brokenEmbedHtml(target));
   }
 
@@ -153,6 +163,14 @@ function wikilinkNode(m: RegExpExecArray, ctx: ObsidianRenderContext): RootConte
     const url = `${ctx.assetBase}/${asset.split("/").map(encodeURIComponent).join("/")}${anchor}`;
     const label = alias ?? path.posix.basename(target);
     return linkNode(url, label, "asset-link");
+  }
+  const canvasSlug = ctx.canvasIndex.resolve(target, ctx.noteDir);
+  if (canvasSlug) {
+    return linkNode(
+      canvasUrl(canvasSlug),
+      alias ?? displayLabel(target).replace(/\.canvas$/i, ""),
+      "canvas-link"
+    );
   }
   return linkNode("#", alias ?? target, "broken-link");
 }
@@ -225,6 +243,9 @@ function resolveStandardLink(node: Link | Image, ctx: ObsidianRenderContext): Li
   if (asset) {
     ctx.onAssetRef(clean, asset);
     node.url = `${ctx.assetBase}/${asset.split("/").map(encodeURIComponent).join("/")}${hash ? `#${hash}` : ""}`;
+  } else if (node.type === "link") {
+    const canvasSlug = ctx.canvasIndex.resolve(clean, ctx.noteDir);
+    if (canvasSlug) node.url = canvasUrl(canvasSlug);
   }
   return node;
 }

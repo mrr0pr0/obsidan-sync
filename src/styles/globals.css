@@ -383,6 +383,19 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.prose a.canvas-link {
+  font-weight: 550;
+}
+
+.prose a.canvas-embed {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  padding: 0.35em 0.7em;
+  font-weight: 550;
+}
+
 .canvas-edges {
   position: absolute;
   z-index: 0;

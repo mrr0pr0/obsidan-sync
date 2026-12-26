@@ -9,11 +9,11 @@ import type {
   VaultFile,
 } from "../engine/types";
 import type { NoteMeta } from "./meta";
-import { AssetIndex, NoteIndex } from "./resolve";
+import { AssetIndex, CanvasIndex, NoteIndex } from "./resolve";
 import { renderMarkdown } from "../engine/render";
 import type { ObsidianRenderContext } from "./remark/remark-obsidian";
 import { ASSET_BASE } from "../engine/content";
-import { noteUrl } from "../engine/urls";
+import { canvasUrl, noteUrl } from "../engine/urls";
 
 const SIDES = new Set<CanvasSide>(["top", "right", "bottom", "left"]);
 const NODE_TYPES = new Set(["text", "file", "link", "group"]);
@@ -81,6 +81,7 @@ export async function parseCanvasFile(
   file: VaultFile,
   noteIndex: NoteIndex,
   assetIndex: AssetIndex,
+  canvasIndex: CanvasIndex,
   noteMeta: Map<string, NoteMeta>
 ): Promise<ParsedCanvas> {
   const source = readFileSync(file.absPath, "utf8");
@@ -107,6 +108,7 @@ export async function parseCanvasFile(
   const ctx: ObsidianRenderContext = {
     noteIndex,
     assetIndex,
+    canvasIndex,
     noteMeta,
     noteDir,
     assetBase: ASSET_BASE,
@@ -162,6 +164,10 @@ export async function parseCanvasFile(
       } else {
         const noteSlug = noteIndex.resolve(result.file);
         if (noteSlug) result.href = noteUrl(noteSlug);
+        else {
+          const canvasSlug = canvasIndex.resolve(result.file, noteDir);
+          if (canvasSlug) result.href = canvasUrl(canvasSlug);
+        }
       }
     } else {
       result.url = url;

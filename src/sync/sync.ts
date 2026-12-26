@@ -21,7 +21,12 @@ import { slugOf } from "../engine/utils";
 import { parseNoteMeta, type NoteMeta } from "../obsidian/meta";
 import { parseCanvasFile } from "../obsidian/canvas";
 import { scanVault } from "../obsidian/vault";
-import { NoteIndex, AssetIndex, type NoteIndexEntry } from "../obsidian/resolve";
+import {
+  NoteIndex,
+  AssetIndex,
+  CanvasIndex,
+  type NoteIndexEntry,
+} from "../obsidian/resolve";
 import { loadManifest, saveManifest, type Manifest } from "./manifest";
 import {
   cleanOutputDir,
@@ -92,11 +97,13 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   }));
   const noteIndex = new NoteIndex(indexEntries);
   const assetIndex = new AssetIndex(assetFiles);
+  const canvasIndex = new CanvasIndex(canvasFiles);
 
   const signatureSource = [
     ASSET_BASE,
     ...indexEntries.flatMap((e) => e.keys),
     ...assetFiles.map((f) => f.relPath),
+    ...canvasFiles.map((f) => f.relPath),
   ]
     .sort()
     .join("\n");
@@ -130,6 +137,7 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
       note = await convertNote(f, {
         noteIndex,
         assetIndex,
+        canvasIndex,
         noteMeta: metaBySlug,
         noteDir: "",
         assetBase: ASSET_BASE,
@@ -144,7 +152,9 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
 
   // ------------------------------------------------------------- assets
   const convertedCanvases = await Promise.all(
-    canvasFiles.map((file) => parseCanvasFile(file, noteIndex, assetIndex, metaBySlug))
+    canvasFiles.map((file) =>
+      parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, metaBySlug)
+    )
   );
   const canvases = convertedCanvases.map(({ canvas }) => canvas);
   const canvasByRel = new Map(

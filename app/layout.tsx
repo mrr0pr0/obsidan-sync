@@ -60,9 +60,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             {themeInit}
           </Script>
         )}
-        {features.search && (
-          <Script src="/pagefind/pagefind-ui.js" strategy="afterInteractive" />
-        )}
         {content.hasMermaid && (
           <Script id="mermaid-init" type="module" strategy="afterInteractive">
             {mermaidInit}

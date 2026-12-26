@@ -21,7 +21,8 @@ npx my-quartz wipe     # remove the config and generated site/build data
   (client-side, theme-aware), syntax-highlighted code blocks, and relative
   Markdown links resolved against the vault. Obsidian `.canvas` files are
   published as navigable boards with text, file/image nodes and connections
-  in a scrollable two-dimensional viewport.
+  in a scrollable two-dimensional viewport; links to canvas files open their
+  published boards.
 - **Safe by default** — the vault stays at its original path and is never
   copied into the project or modified; files matching
   `.obsidian/**`, `.trash/**` and your own `exclude` globs are never copied;

@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import type { VaultFile } from "../engine/types";
-import { AssetIndex, NoteIndex } from "./resolve";
+import { AssetIndex, CanvasIndex, NoteIndex } from "./resolve";
 import { parseCanvasFile } from "./canvas";
 import CanvasBoard from "../components/CanvasBoard";
 
@@ -37,14 +37,33 @@ const assetIndex = new AssetIndex([
     isNote: false,
   },
 ]);
+const canvasIndex = new CanvasIndex([
+  {
+    relPath: "Boards/board.canvas",
+    absPath: "/vault/Boards/board.canvas",
+    size: 1,
+    mtimeMs: 1,
+    isNote: false,
+    isCanvas: true,
+  },
+  {
+    relPath: "Boards/other.canvas",
+    absPath: "/vault/Boards/other.canvas",
+    size: 1,
+    mtimeMs: 1,
+    isNote: false,
+    isCanvas: true,
+  },
+]);
 
 test("renders markdown, resolves file nodes, and keeps canvas connections", async () => {
   const source = JSON.stringify({
     nodes: [
-      { id: "text", type: "text", x: -20, y: 10, width: 240, height: 120, text: "See [[Plan]] and ![[photo.png]]" },
+      { id: "text", type: "text", x: -20, y: 10, width: 240, height: 120, text: "See [[Plan]], ![[photo.png]], and [[other.canvas|Other board]]" },
       { id: "image", type: "file", x: 280, y: 10, width: 240, height: 180, file: "photo.png" },
       { id: "note", type: "file", x: 580, y: 10, width: 240, height: 100, file: "Plan.md" },
       { id: "group", type: "group", x: -40, y: 0, width: 900, height: 220, label: "Research" },
+      { id: "canvas", type: "file", x: 880, y: 10, width: 240, height: 100, file: "other.canvas" },
     ],
     edges: [
       { id: "edge", fromNode: "text", toNode: "image", fromSide: "right", toSide: "left", label: "illustrates" },
@@ -53,12 +72,14 @@ test("renders markdown, resolves file nodes, and keeps canvas connections", asyn
   const { dir, file } = writeCanvas(source);
 
   try {
-    const { canvas } = await parseCanvasFile(file, noteIndex, assetIndex, new Map());
+    const { canvas } = await parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, new Map());
     assert.equal(canvas.slug, "Boards/board");
     assert.equal(canvas.nodes[0].html?.includes('href="/Projects/Plan/"'), true);
     assert.equal(canvas.nodes[1].imageUrl, "/my-quartz-assets/Boards/photo.png");
     assert.equal(canvas.nodes[2].href, "/Projects/Plan/");
     assert.equal(canvas.nodes[3].label, "Research");
+    assert.equal(canvas.nodes[4].href, "/canvases/Boards/other/");
+    assert.equal(canvas.nodes[0].html?.includes('href="/canvases/Boards/other/"'), true);
     assert.equal(canvas.edges[0].label, "illustrates");
     assert.deepEqual(canvas.assets, ["Boards/photo.png"]);
     const html = renderToStaticMarkup(createElement(CanvasBoard, { canvas }));
@@ -83,7 +104,7 @@ test("rejects edges that refer to missing nodes with the canvas path in the erro
 
   try {
     await assert.rejects(
-      parseCanvasFile(file, noteIndex, assetIndex, new Map()),
+      parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, new Map()),
       /Invalid canvas file "Boards\/board\.canvas": edge "bad" references an unknown node/
     );
   } finally {
@@ -98,7 +119,7 @@ test("does not turn unsafe link-node protocols into clickable URLs", async () =>
   }));
 
   try {
-    const { canvas } = await parseCanvasFile(file, noteIndex, assetIndex, new Map());
+    const { canvas } = await parseCanvasFile(file, noteIndex, assetIndex, canvasIndex, new Map());
     assert.equal(canvas.nodes[0].href, undefined);
   } finally {
     rmSync(dir, { recursive: true, force: true });
