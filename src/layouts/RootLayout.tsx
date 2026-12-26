@@ -28,6 +28,7 @@ interface Props {
  */
 export default function RootLayout({ children, features, title, sidebar }: Props) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -45,19 +46,27 @@ export default function RootLayout({ children, features, title, sidebar }: Props
   }, []);
 
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const toggleSidebar = useCallback(() => {
+    if (window.matchMedia("(min-width: 64rem)").matches) {
+      setDesktopSidebarOpen((open) => !open);
+    } else {
+      setSidebarOpen(true);
+    }
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col">
       <Header
         title={title}
         features={features}
-        onMenu={() => setSidebarOpen(true)}
+        onMenu={toggleSidebar}
         onSearch={() => setSearchOpen(true)}
       />
       <div className="mx-auto flex w-full max-w-6xl flex-1">
         <Sidebar
           features={features}
           open={sidebarOpen}
+          desktopOpen={desktopSidebarOpen}
           onNavigate={closeSidebar}
           data={sidebar}
         />

@@ -9,11 +9,12 @@ import { canvasUrl, tagUrl } from "@/engine/urls";
 interface Props {
   features: Required<FeatureFlags>;
   open: boolean;
+  desktopOpen: boolean;
   onNavigate: () => void;
   data: { notes: NoteListItem[]; tags: TagInfo[]; canvases: CanvasListItem[] };
 }
 
-export default function Sidebar({ features, open, onNavigate, data }: Props) {
+export default function Sidebar({ features, open, desktopOpen, onNavigate, data }: Props) {
   const pinned = data.notes.filter((n) => n.pinned);
   const recent = data.notes.slice(0, 8);
 
@@ -23,6 +24,7 @@ export default function Sidebar({ features, open, onNavigate, data }: Props) {
         "fixed inset-y-0 left-0 z-50 w-72 overflow-y-auto border-r border-[var(--border)] bg-[var(--bg)] p-5 transition-transform duration-200",
         "lg:sticky lg:top-14 lg:z-auto lg:max-h-[calc(100vh-3.5rem)] lg:w-64 lg:shrink-0 lg:border-r-0 lg:bg-transparent lg:p-0",
         open ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
+        desktopOpen ? "" : "lg:hidden",
       ].join(" ")}
       aria-label="Site navigation"
     >
