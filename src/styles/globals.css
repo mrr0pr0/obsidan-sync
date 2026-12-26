@@ -288,6 +288,121 @@ kbd {
   border: 1px solid var(--border);
 }
 
+.canvas-board-scroll {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--bg-soft);
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 20px 20px;
+}
+
+.canvas-board {
+  position: relative;
+  min-width: 100%;
+  isolation: isolate;
+}
+
+.canvas-node {
+  position: absolute;
+  z-index: 1;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-card);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}
+
+.canvas-group {
+  z-index: 0;
+  overflow: visible;
+  border-style: dashed;
+  background: color-mix(in srgb, var(--bg-card) 45%, transparent);
+  box-shadow: none;
+}
+
+.canvas-group-label {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.75rem;
+  color: var(--fg-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.canvas-node-text {
+  height: 100%;
+  overflow: auto;
+  padding: 0.75rem 0.9rem;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.canvas-node-text.prose > :first-child {
+  margin-top: 0;
+}
+
+.canvas-node-text.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.canvas-file-link {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  color: var(--fg);
+  font-size: 0.82rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.canvas-file-link img {
+  max-width: 100%;
+  max-height: calc(100% - 1.5rem);
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.canvas-file-icon {
+  color: var(--fg-muted);
+  font-size: 1.5rem;
+}
+
+.canvas-link-node {
+  display: block;
+  padding: 0.75rem;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.canvas-edges {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.canvas-edge {
+  fill: none;
+  stroke-width: 2;
+}
+
+.canvas-edge-label {
+  fill: var(--fg-muted);
+  font-size: 12px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: var(--bg-soft);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
 /* file embeds: ![[file.pdf]] */
 .attachment {
   display: inline-flex;

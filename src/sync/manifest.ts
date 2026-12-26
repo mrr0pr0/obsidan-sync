@@ -15,8 +15,13 @@ export interface NoteManifestEntry extends ManifestEntry {
 }
 
 export interface AssetManifestEntry extends ManifestEntry {
-  /** Slugs of notes referencing this asset (used to invalidate renders). */
+  /** Note slugs or canvas:<slug> values referencing this asset. */
   referencedBy: string[];
+}
+
+export interface CanvasManifestEntry extends ManifestEntry {
+  slug: string;
+  assets: string[];
 }
 
 export interface Manifest {
@@ -25,13 +30,20 @@ export interface Manifest {
   indexSignature: string;
   notes: Record<string, NoteManifestEntry>;
   assets: Record<string, AssetManifestEntry>;
+  canvases: Record<string, CanvasManifestEntry>;
 }
 
-const EMPTY: Manifest = { version: 1, indexSignature: "", notes: {}, assets: {} };
+const EMPTY: Manifest = {
+  version: 1,
+  indexSignature: "",
+  notes: {},
+  assets: {},
+  canvases: {},
+};
 
 export function loadManifest(stateDir: string): Manifest {
   const file = path.join(stateDir, "manifest.json");
-  if (!existsSync(file)) return { ...EMPTY, notes: {}, assets: {} };
+  if (!existsSync(file)) return { ...EMPTY, notes: {}, assets: {}, canvases: {} };
   try {
     const raw = JSON.parse(readFileSync(file, "utf8")) as Manifest;
     return {
@@ -39,6 +51,7 @@ export function loadManifest(stateDir: string): Manifest {
       indexSignature: raw.indexSignature ?? "",
       notes: raw.notes ?? {},
       assets: raw.assets ?? {},
+      canvases: raw.canvases ?? {},
     };
   } catch {
     return { ...EMPTY, notes: {}, assets: {} };

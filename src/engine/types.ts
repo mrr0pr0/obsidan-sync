@@ -69,8 +69,10 @@ export interface VaultFile {
   absPath: string;
   size: number;
   mtimeMs: number;
-  /** true when this is a Markdown note, false for attachments. */
+  /** true when this is a Markdown note. */
   isNote: boolean;
+  /** true when this is an Obsidian canvas file. */
+  isCanvas?: boolean;
   /** SHA-256 of the file content (only computed when mtime/size changed). */
   hash?: string;
 }
@@ -114,6 +116,54 @@ export interface PublishedNote extends RenderedNote {
   backlinks: string[];
 }
 
+export type CanvasNodeType = "text" | "file" | "link" | "group";
+export type CanvasSide = "top" | "right" | "bottom" | "left";
+
+export interface CanvasNode {
+  id: string;
+  type: CanvasNodeType;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  color?: string;
+  text?: string;
+  label?: string;
+  html?: string;
+  file?: string;
+  href?: string;
+  imageUrl?: string;
+  url?: string;
+}
+
+export interface CanvasEdge {
+  id: string;
+  fromNode: string;
+  toNode: string;
+  fromSide?: CanvasSide;
+  toSide?: CanvasSide;
+  fromEnd?: "none" | "arrow";
+  toEnd?: "none" | "arrow";
+  label?: string;
+  color?: string;
+}
+
+export interface CanvasPage {
+  /** Vault-relative path without the `.canvas` extension. */
+  slug: string;
+  title: string;
+  modifiedAt: string;
+  nodes: CanvasNode[];
+  edges: CanvasEdge[];
+  /** Vault-relative attachment paths referenced by this canvas. */
+  assets: string[];
+}
+
+export interface CanvasListItem {
+  slug: string;
+  title: string;
+}
+
 export interface TagInfo {
   /** Canonical (lower-cased) tag. */
   tag: string;
@@ -131,6 +181,7 @@ export interface ContentData {
   site: SiteConfig;
   features: Required<FeatureFlags>;
   notes: PublishedNote[];
+  canvases: CanvasPage[];
   tags: TagInfo[];
   noteCount: number;
   hasMermaid: boolean;
@@ -144,11 +195,15 @@ export interface SyncSummary {
   newNotes: string[];
   updatedNotes: string[];
   removedNotes: string[];
+  newCanvases: string[];
+  updatedCanvases: string[];
+  removedCanvases: string[];
   updatedAssets: string[];
   removedAssets: string[];
   /** Vault-relative paths skipped because they are symlinks pointing outside the vault. */
   skippedUnsafe: string[];
   totalNotes: number;
+  totalCanvases: number;
   dryRun: boolean;
   durationMs: number;
 }

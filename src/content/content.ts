@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { ContentData, PublishedNote, TagInfo } from "@/engine/types";
+import type {
+  CanvasListItem,
+  ContentData,
+  PublishedNote,
+  TagInfo,
+} from "@/engine/types";
 import { tagSlug } from "@/engine/urls";
 
 /**
@@ -30,6 +35,7 @@ function loadRaw(): ContentData {
       darkMode: true,
     },
     notes: [],
+    canvases: [],
     tags: [],
     noteCount: 0,
     hasMermaid: false,
@@ -43,6 +49,7 @@ export const content = loadRaw();
 export const bySlug: ReadonlyMap<string, PublishedNote> = new Map(
   content.notes.map((n) => [n.slug, n])
 );
+export const byCanvasSlug = new Map(content.canvases.map((canvas) => [canvas.slug, canvas]));
 
 /** Find a tag by the URL path segment used for /tags/<slug>/. */
 export function tagBySlugPath(p: string): TagInfo | undefined {
@@ -80,5 +87,8 @@ export function sidebarData() {
   return {
     notes: content.notes.map(noteListItem).slice(0, 12),
     tags: content.tags.slice(0, 15),
+    canvases: content.canvases.map(
+      ({ slug, title }): CanvasListItem => ({ slug, title })
+    ),
   };
 }

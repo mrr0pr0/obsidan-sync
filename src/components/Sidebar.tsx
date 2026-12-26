@@ -1,15 +1,16 @@
 "use client";
 
-import type { FeatureFlags, TagInfo } from "@/engine/types";
+import Link from "next/link";
+import type { CanvasListItem, FeatureFlags, TagInfo } from "@/engine/types";
 import type { NoteListItem } from "@/content/content";
 import { formatDate } from "@/lib/format";
-import { tagUrl } from "@/engine/urls";
+import { canvasUrl, tagUrl } from "@/engine/urls";
 
 interface Props {
   features: Required<FeatureFlags>;
   open: boolean;
   onNavigate: () => void;
-  data: { notes: NoteListItem[]; tags: TagInfo[] };
+  data: { notes: NoteListItem[]; tags: TagInfo[]; canvases: CanvasListItem[] };
 }
 
 export default function Sidebar({ features, open, onNavigate, data }: Props) {
@@ -38,13 +39,13 @@ export default function Sidebar({ features, open, onNavigate, data }: Props) {
         </button>
       </div>
       <nav>
-        <a
+        <Link
           href="/"
           className="side-link"
           onClick={onNavigate}
         >
           Home
-        </a>
+        </Link>
 
         {pinned.length > 0 && (
           <>
@@ -92,13 +93,32 @@ export default function Sidebar({ features, open, onNavigate, data }: Props) {
         {features.graph && (
           <>
             <h2 className="side-heading">Explore</h2>
-            <a
+            <Link
               href="/graph/"
               className="side-link"
               onClick={onNavigate}
             >
               Graph view
-            </a>
+            </Link>
+          </>
+        )}
+        {data.canvases.length > 0 && (
+          <>
+            <h2 className="side-heading">Canvases</h2>
+            <Link href="/canvases/" className="side-link" onClick={onNavigate}>
+              Browse canvases
+              <span className="side-link-sub">{data.canvases.length} total</span>
+            </Link>
+            {data.canvases.slice(0, 8).map((canvas) => (
+              <Link
+                key={canvas.slug}
+                href={canvasUrl(canvas.slug)}
+                className="side-link"
+                onClick={onNavigate}
+              >
+                <span className="truncate">{canvas.title}</span>
+              </Link>
+            ))}
           </>
         )}
       </nav>

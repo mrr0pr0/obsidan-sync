@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import type { FeatureFlags } from "@/engine/types";
+import type { CanvasListItem, FeatureFlags } from "@/engine/types";
 import type { NoteListItem } from "@/content/content";
 import type { TagInfo } from "@/engine/types";
 import Header from "@/components/Header";
@@ -12,6 +12,7 @@ import SearchModal from "@/components/SearchModal";
 export interface SidebarData {
   notes: NoteListItem[];
   tags: TagInfo[];
+  canvases: CanvasListItem[];
 }
 
 interface Props {

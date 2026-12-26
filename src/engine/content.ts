@@ -1,4 +1,11 @@
-import type { ContentData, PublishedNote, ResolvedConfig, RenderedNote, TagInfo } from "./types";
+import type {
+  CanvasPage,
+  ContentData,
+  PublishedNote,
+  ResolvedConfig,
+  RenderedNote,
+  TagInfo,
+} from "./types";
 
 /** Attachments are staged in `public` for dev and included in static exports. */
 export const ASSET_BASE = "/my-quartz-assets";
@@ -6,6 +13,7 @@ export const ASSET_BASE = "/my-quartz-assets";
 /** Assemble the publishable content model (what the website reads). */
 export function assembleContent(
   notes: RenderedNote[],
+  canvases: CanvasPage[],
   config: ResolvedConfig
 ): ContentData {
   const bySlug = new Map<string, PublishedNote>();
@@ -59,6 +67,7 @@ export function assembleContent(
     site: config.site,
     features: config.features,
     notes: sorted,
+    canvases,
     tags,
     noteCount: sorted.length,
     hasMermaid: sorted.some((n) => n.hasMermaid),

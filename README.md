@@ -13,13 +13,14 @@ npx my-quartz wipe     # remove the config and generated site/build data
 ## Features
 
 - **Incremental sync** — a manifest tracks what was published; only new,
-  changed or deleted notes are re-processed. A content-addressed render cache
-  skips conversion entirely for unchanged notes.
+  changed or deleted notes and canvases are re-processed. A content-addressed
+  render cache skips conversion entirely for unchanged notes.
 - **Obsidian-aware rendering** — wikilinks with aliases and heading anchors,
   image/attachment/note embeds, inline `#tags`, frontmatter (`title`,
   `aliases`, `pinned`, dates), callouts (incl. foldable), mermaid diagrams
   (client-side, theme-aware), syntax-highlighted code blocks, and relative
-  Markdown links resolved against the vault.
+  Markdown links resolved against the vault. Obsidian `.canvas` files are
+  published as navigable boards with text, file/image nodes and connections.
 - **Safe by default** — the vault stays at its original path and is never
   copied into the project or modified; files matching
   `.obsidian/**`, `.trash/**` and your own `exclude` globs are never copied;
@@ -30,7 +31,8 @@ npx my-quartz wipe     # remove the config and generated site/build data
 - **Static site features** — responsive layout, dark/light theme with a
   no-flash init script, Pagefind full-text search (`⌘/Ctrl + K`), sidebar
   navigation, breadcrumbs, table of contents, backlinks, tag pages, recent
-  notes, reading time, a canvas graph view, RSS feed and sitemap.
+  notes, reading time, a note graph view, Obsidian canvas boards, RSS feed and
+  sitemap.
 - **Offline-safe build** — the site is a plain Next.js static export
   (`output: "export"`); only mermaid is loaded from a CDN, and only when a
   note actually contains a diagram.
@@ -90,6 +92,7 @@ home directory.
 dist/                       # the static site (safe to delete and re-sync)
   index.html
   <note-path>/index.html
+  canvases/<canvas-path>/index.html
   tags/<tag>/index.html
   graph/index.html
   my-quartz-assets/…        # referenced attachments
@@ -120,7 +123,7 @@ successful build).
 ```
 bin/my-quartz.js        CLI entry (spawns tsx, no separate build step)
 src/cli/                commands: init, sync, watch
-src/obsidian/           vault scanning, wikilink/asset resolution, remark/rehype plugins
+src/obsidian/           vault scanning, canvas parsing, wikilink/asset resolution, plugins
 src/engine/             config, conversion, content assembly, feeds, URLs
 src/sync/               manifest diffing, asset copy/removal, next build, pagefind
 src/content/            generated content.json + typed loader for the site

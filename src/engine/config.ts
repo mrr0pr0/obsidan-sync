@@ -31,6 +31,10 @@ export function isNotePath(p: string): boolean {
   return ext === ".md" || ext === ".markdown";
 }
 
+export function isCanvasPath(p: string): boolean {
+  return path.extname(p).toLowerCase() === ".canvas";
+}
+
 /** Walk up from `start` until a directory containing package.json is found. */
 export function findProjectRoot(start: string): string {
   let dir = path.resolve(start);

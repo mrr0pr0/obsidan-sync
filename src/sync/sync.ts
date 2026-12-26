@@ -19,6 +19,7 @@ import { convertNote, hashFile } from "../engine/convert";
 import { assembleContent, ASSET_BASE } from "../engine/content";
 import { slugOf } from "../engine/utils";
 import { parseNoteMeta, type NoteMeta } from "../obsidian/meta";
+import { parseCanvasFile } from "../obsidian/canvas";
 import { scanVault } from "../obsidian/vault";
 import { NoteIndex, AssetIndex, type NoteIndexEntry } from "../obsidian/resolve";
 import { loadManifest, saveManifest, type Manifest } from "./manifest";
@@ -61,7 +62,8 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   const { files, unsafeSkipped } = scanVault(config);
   const fileByRel = new Map<string, VaultFile>(files.map((f) => [f.relPath, f]));
   const noteFiles = files.filter((f) => f.isNote);
-  const assetFiles = files.filter((f) => !f.isNote);
+  const canvasFiles = files.filter((f) => f.isCanvas);
+  const assetFiles = files.filter((f) => !f.isNote && !f.isCanvas);
   const prev = loadManifest(config.stateDir);
 
   // ------------------------------------------------------- classify notes
@@ -141,12 +143,39 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   }
 
   // ------------------------------------------------------------- assets
+  const convertedCanvases = await Promise.all(
+    canvasFiles.map((file) => parseCanvasFile(file, noteIndex, assetIndex, metaBySlug))
+  );
+  const canvases = convertedCanvases.map(({ canvas }) => canvas);
+  const canvasByRel = new Map(
+    canvasFiles.map((file, index) => [file.relPath, convertedCanvases[index]])
+  );
+  const newCanvases: string[] = [];
+  const updatedCanvases: string[] = [];
+  const removedCanvases: string[] = [];
+  for (const file of canvasFiles) {
+    const previous = prev.canvases[file.relPath];
+    const current = canvasByRel.get(file.relPath);
+    if (!previous) newCanvases.push(file.relPath);
+    else if (previous.hash !== current?.hash) updatedCanvases.push(file.relPath);
+  }
+  for (const rel of Object.keys(prev.canvases)) {
+    if (!canvasByRel.has(rel)) removedCanvases.push(rel);
+  }
+
   const referenced = new Map<string, string[]>();
   for (const note of renderedBySlug.values()) {
     for (const a of note.assets) {
       const list = referenced.get(a) ?? [];
       list.push(note.slug);
       referenced.set(a, list);
+    }
+  }
+  for (const canvas of canvases) {
+    for (const asset of canvas.assets) {
+      const list = referenced.get(asset) ?? [];
+      list.push(`canvas:${canvas.slug}`);
+      referenced.set(asset, list);
     }
   }
 
@@ -168,17 +197,21 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
 
   // --------------------------------------------------------------- output
   const notes = [...renderedBySlug.values()];
-  const data = assembleContent(notes, config);
+  const data = assembleContent(notes, canvases, config);
 
   const summary: SyncSummary = {
     connected: true,
     newNotes: newNotes.map((f) => f.relPath),
     updatedNotes: changedNotes.map((f) => f.relPath),
     removedNotes: removedNoteRels,
+    newCanvases,
+    updatedCanvases,
+    removedCanvases,
     updatedAssets: [...newAssets, ...updatedAssets].sort(),
     removedAssets: removedAssets.sort(),
     skippedUnsafe: [...unsafeSkipped].sort(),
     totalNotes: notes.length,
+    totalCanvases: canvases.length,
     dryRun,
     durationMs: 0,
   };
@@ -190,11 +223,16 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
 
   // ------------------------------------------------------- build decision
   const assetChangeCount = newAssets.length + updatedAssets.length + removedAssets.length;
+  const canvasChanged =
+    newCanvases.length > 0 ||
+    updatedCanvases.length > 0 ||
+    removedCanvases.length > 0;
   const contentChanged =
     newNotes.length > 0 ||
     changedNotes.length > 0 ||
     removedNoteRels.length > 0 ||
     assetChangeCount > 0 ||
+    canvasChanged ||
     !existsSync(contentJsonPath(config.rootDir));
   const missingPublicAsset = [...referenced.keys()].some((rel) =>
     !existsSync(
@@ -206,7 +244,17 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
 
   if (!siteChanged) {
     // Nothing to do; keep the manifest fresh (mtime-only updates included).
-    persistManifest(config, prev, noteFiles, fileByRel, renderedBySlug, referenced, indexSignature);
+    persistManifest(
+      config,
+      prev,
+      noteFiles,
+      canvasFiles,
+      fileByRel,
+      renderedBySlug,
+      canvasByRel,
+      referenced,
+      indexSignature
+    );
     summary.durationMs = Date.now() - t0;
     return { summary, built: false };
   }
@@ -241,7 +289,17 @@ export async function runSync(config: ResolvedConfig, opts: SyncOptions = {}): P
   pruneNoteCache(config.cacheDir, new Set(notes.map((n) => n.hash)));
 
   // Persist state.
-  persistManifest(config, prev, noteFiles, fileByRel, renderedBySlug, referenced, indexSignature);
+  persistManifest(
+    config,
+    prev,
+    noteFiles,
+    canvasFiles,
+    fileByRel,
+    renderedBySlug,
+    canvasByRel,
+    referenced,
+    indexSignature
+  );
 
   summary.durationMs = Date.now() - t0;
   log(`  (${copied} files written, ${removed} stale pages removed, ${cacheHits} cache hits)`);
@@ -365,12 +423,20 @@ function persistManifest(
   config: ResolvedConfig,
   prev: Manifest,
   noteFiles: VaultFile[],
+  canvasFiles: VaultFile[],
   assetFiles: Map<string, VaultFile>,
   renderedBySlug: Map<string, RenderedNote>,
+  canvasesByRel: Map<string, Awaited<ReturnType<typeof parseCanvasFile>>>,
   referenced: Map<string, string[]>,
   indexSignature: string
 ): void {
-  const next: Manifest = { version: 1, indexSignature, notes: {}, assets: {} };
+  const next: Manifest = {
+    version: 1,
+    indexSignature,
+    notes: {},
+    assets: {},
+    canvases: {},
+  };
 
   for (const f of noteFiles) {
     const slug = slugOf(f.relPath);
@@ -383,6 +449,18 @@ function persistManifest(
       hash: rendered?.hash ?? prevEntry?.hash ?? "",
       slug,
       assets: rendered ? rendered.assets : (prevEntry?.assets ?? []),
+    };
+  }
+
+  for (const file of canvasFiles) {
+    const parsed = canvasesByRel.get(file.relPath);
+    if (!parsed) continue;
+    next.canvases[file.relPath] = {
+      size: file.size,
+      mtimeMs: file.mtimeMs,
+      hash: parsed.hash,
+      slug: parsed.canvas.slug,
+      assets: parsed.canvas.assets,
     };
   }
 

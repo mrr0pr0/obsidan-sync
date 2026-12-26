@@ -1,3 +1,4 @@
+import Link from "next/link";
 import RootLayout from "@/layouts/RootLayout";
 import NoteCard from "@/components/NoteCard";
 import TagChip from "@/components/TagChip";
@@ -42,6 +43,14 @@ export default function HomePage() {
               {formatNumber(totalWords)}
             </dd>
           </div>
+          {content.canvases.length > 0 && (
+            <div className="flex items-baseline gap-2">
+              <dt className="text-[var(--fg-muted)]">Canvases</dt>
+              <dd className="text-lg font-semibold text-[var(--fg)]">
+                {formatNumber(content.canvases.length)}
+              </dd>
+            </div>
+          )}
         </dl>
       </section>
 
@@ -99,10 +108,17 @@ export default function HomePage() {
 
       {features.graph && (
         <p className="text-sm text-[var(--fg-muted)]">
-          <a href="/graph/" className="text-[var(--accent)] hover:underline">
+          <Link href="/graph/" className="text-[var(--accent)] hover:underline">
             Open the graph view
-          </a>{" "}
+          </Link>{" "}
           to see how your notes connect.
+        </p>
+      )}
+      {content.canvases.length > 0 && (
+        <p className="mt-3 text-sm text-[var(--fg-muted)]">
+          <Link href="/canvases/" className="text-[var(--accent)] hover:underline">
+            Browse Obsidian canvases
+          </Link>
         </p>
       )}
     </RootLayout>

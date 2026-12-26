@@ -2,7 +2,7 @@ import { lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { Minimatch } from "minimatch";
 import type { ResolvedConfig, VaultFile } from "../engine/types";
-import { isAssetPath, isNotePath } from "../engine/config";
+import { isAssetPath, isCanvasPath, isNotePath } from "../engine/config";
 
 export interface VaultScan {
   files: VaultFile[];
@@ -70,13 +70,16 @@ export function scanVault(config: ResolvedConfig): VaultScan {
       }
       if (!st.isFile()) continue;
 
-      if (isNotePath(relPath) || isAssetPath(relPath)) {
+      const isNote = isNotePath(relPath);
+      const isCanvas = isCanvasPath(relPath);
+      if (isNote || isCanvas || isAssetPath(relPath)) {
         files.push({
           relPath,
           absPath,
           size: st.size,
           mtimeMs: st.mtimeMs,
-          isNote: isNotePath(relPath),
+          isNote,
+          isCanvas,
         });
       }
     }
