@@ -77,7 +77,7 @@ export async function loadConfig(cwd: string = process.cwd()): Promise<ResolvedC
   const configPath = candidates.find((p) => existsSync(p));
   if (!configPath) {
     throw new ConfigError(
-      `No configuration found. Expected one of:\n  ${candidates.join("\n  ")}\n\nRun \`bun run ob-host:init\` first to create one.`
+      `No configuration found. Expected one of:\n  ${candidates.join("\n  ")}\n\nRun \`npx ob-host init\` first to create one.`
     );
   }
 

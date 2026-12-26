@@ -4,10 +4,10 @@ Turn an existing Obsidian vault into a static website — no vault modifications
 no build step to learn, one command per sync.
 
 ```
-bun run ob-host:init    # point at your vault, create config/my-quartz.ts
-bun run ob-host:sync    # (re)build the static site from the vault
-bun run ob-host:watch   # re-sync automatically as the vault changes
-bun run ob-host:wipe    # remove the config and generated site/build data
+npx ob-host init        # point at your vault, create config/my-quartz.ts
+npx ob-host sync        # (re)build the static site from the vault
+npx ob-host watch       # re-sync automatically as the vault changes
+npx ob-host wipe        # remove the config and generated site/build data
 ```
 
 ## Features
@@ -44,10 +44,11 @@ bun run ob-host:wipe    # remove the config and generated site/build data
 
 ```sh
 bun install
+# Registers the local `ob-host` executable for npx.
 
 # Connect your Obsidian vault; it remains outside this project
-bun run ob-host:init --vault ~/Obsidian --title "My Notes"
-bun run ob-host:sync
+npx ob-host init --vault ~/Obsidian --title "My Notes"
+npx ob-host sync
 ```
 
 The website is written to the configured output directory (`dist/` by
@@ -63,7 +64,7 @@ Search is powered by [Pagefind](https://pagefind.dev) and is generated during
 
 ## Configuration
 
-`bun run ob-host:init` writes `config/my-quartz.ts`:
+`npx ob-host init` writes `config/my-quartz.ts`:
 
 ```ts
 import type { MyQuartzConfig } from "../src/engine/types";
