@@ -154,10 +154,16 @@ export async function loadConfig(cwd: string = process.cwd()): Promise<ResolvedC
 }
 
 /** Expand a leading ~ to the user's home directory. */
-function expandHome(p: string): string {
+export function expandHome(p: string): string {
+  p = normalizePathInput(p);
   if (p === "~") return os.homedir();
   if (p.startsWith("~/")) return path.join(os.homedir(), p.slice(2));
   return p;
+}
+
+/** Remove shell-escaped spaces pasted into an interactive path prompt. */
+export function normalizePathInput(p: string): string {
+  return p.replace(/\\ /g, " ");
 }
 
 /**

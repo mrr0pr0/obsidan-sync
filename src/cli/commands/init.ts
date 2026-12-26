@@ -1,8 +1,8 @@
 import path from "node:path";
 import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import type { FeatureFlags, MyQuartzConfig } from "../../engine/types";
-import { findProjectRoot, loadRawConfig } from "../../engine/config";
-import { c, check, parseFlags, expandHome, ask, selectMany, selectMenu, confirm, type MenuOption } from "../ui";
+import { expandHome, findProjectRoot, loadRawConfig, normalizePathInput } from "../../engine/config";
+import { c, check, parseFlags, ask, selectMany, selectMenu, confirm, type MenuOption } from "../ui";
 
 interface WizardSettings {
   vault: string;
@@ -83,7 +83,7 @@ export default config;
 }
 
 function validateVault(value: string, rootDir: string): string | null {
-  const vaultDir = path.resolve(rootDir, expandHome(value.replace(/\\ /g, " ")));
+  const vaultDir = path.resolve(rootDir, expandHome(value));
   if (!existsSync(vaultDir)) return `That folder does not exist: ${vaultDir}`;
   if (!statSync(vaultDir).isDirectory()) return `That location is not a folder: ${vaultDir}`;
   return null;
@@ -92,7 +92,7 @@ function validateVault(value: string, rootDir: string): string | null {
 function resolveOutput(value: string, rootDir: string, vault: string): { path: string; error?: string } {
   if (!value.trim()) return { path: "", error: "Enter a folder for the generated website." };
   const outputDir = path.resolve(rootDir, expandHome(value));
-  const vaultDir = path.resolve(rootDir, expandHome(vault.replace(/\\ /g, " ")));
+  const vaultDir = path.resolve(rootDir, expandHome(vault));
   const relativeOutput = path.relative(rootDir, outputDir);
   if (outputDir === rootDir) {
     return { path: outputDir, error: "The project folder itself cannot be used as the generated website folder." };
@@ -140,7 +140,7 @@ export async function commandInit(args: string[]): Promise<void> {
   const previousTitle = previous?.site?.title;
   const titleDefault = typeof previousTitle === "string" && previousTitle ? previousTitle : "My Notes";
   const settings: WizardSettings = {
-    vault: typeof previous?.vault === "string" ? previous.vault : "~/Obsidian",
+    vault: typeof previous?.vault === "string" ? normalizePathInput(previous.vault) : "~/Obsidian",
     output: typeof previous?.output === "string" ? previous.output : "./dist",
     title: titleDefault,
     description:
@@ -165,11 +165,11 @@ export async function commandInit(args: string[]): Promise<void> {
   console.log("");
 
   const vaultFlag = flags.vault === undefined ? undefined : String(flags.vault);
-  settings.vault = vaultFlag ?? await promptSetting(
+  settings.vault = normalizePathInput(vaultFlag ?? await promptSetting(
     "Which folder contains your Obsidian vault?",
     settings.vault,
     (value) => validateVault(value, rootDir)
-  );
+  ));
   const vaultProblem = validateVault(settings.vault, rootDir);
   if (vaultProblem) throw new Error(`${vaultProblem}. Choose the folder that contains your Obsidian notes.`);
 
@@ -190,11 +190,11 @@ export async function commandInit(args: string[]): Promise<void> {
   if (!settings.description.trim()) throw new Error("Enter a short description for your website.");
 
   const outputFlag = flags.output === undefined ? undefined : String(flags.output);
-  settings.output = outputFlag ?? await promptSetting(
+  settings.output = normalizePathInput(outputFlag ?? await promptSetting(
     "Where should the finished website be saved?",
     settings.output,
     (value) => resolveOutput(value, rootDir, settings.vault).error ?? null
-  );
+  ));
   let output = resolveOutput(settings.output, rootDir, settings.vault);
   if (output.error) throw new Error(`${output.error} The vault is never used as the website output folder.`);
 

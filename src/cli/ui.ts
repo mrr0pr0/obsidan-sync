@@ -1,6 +1,5 @@
 import * as readline from "node:readline";
 import { createInterface } from "node:readline/promises";
-import path from "node:path";
 
 const useColor =
   process.stdout.isTTY && !("NO_COLOR" in process.env) && process.env.TERM !== "dumb";
@@ -290,13 +289,6 @@ export function parseFlags(args: string[]): Record<string, string | boolean> {
     }
   }
   return out;
-}
-
-/** Expand a leading ~ in a path. */
-export function expandHome(p: string): string {
-  if (p === "~") return process.env.HOME ?? "";
-  if (p.startsWith("~/")) return path.join(process.env.HOME ?? "", p.slice(2));
-  return p;
 }
 
 export function plural(n: number, word: string): string {

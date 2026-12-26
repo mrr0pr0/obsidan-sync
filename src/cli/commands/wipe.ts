@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, realpathSync, rmSync } from "node:fs";
 import path from "node:path";
-import { findProjectRoot, loadRawConfig } from "../../engine/config";
-import { c, check, expandHome, parseFlags, confirm } from "../ui";
+import { expandHome, findProjectRoot, loadRawConfig } from "../../engine/config";
+import { c, check, parseFlags, confirm } from "../ui";
 
 const CONFIG_FILES = ["config/my-quartz.ts", "config/my-quartz.json"];
 const FIXED_PATHS = [

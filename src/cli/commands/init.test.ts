@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { loadConfig } from "../../engine/config";
 import { commandInit } from "./init";
 
 function createProject(): { rootDir: string; vaultDir: string } {
@@ -68,6 +69,39 @@ test("rejects a project source folder as website output", async () => {
       /belongs to the project/
     );
     assert.equal(existsSync(path.join(rootDir, "config", "my-quartz.ts")), false);
+  } finally {
+    process.chdir(previousCwd);
+    rmSync(rootDir, { recursive: true, force: true });
+  }
+});
+
+test("normalizes pasted shell-escaped spaces and loads legacy escaped paths", async () => {
+  const rootDir = mkdtempSync(path.join(os.tmpdir(), "ob-host-init-"));
+  const vaultDir = path.join(rootDir, "Test items", "Test vault");
+  const previousCwd = process.cwd();
+  mkdirSync(vaultDir, { recursive: true });
+  writeFileSync(path.join(rootDir, "package.json"), "{}");
+
+  try {
+    process.chdir(rootDir);
+    await commandInit([
+      "--vault", vaultDir.replace(/ /g, "\\ "),
+      "--title", "Test site",
+      "--description", "A test site",
+      "--output", "./dist",
+      "--yes",
+    ]);
+    const config = await loadConfig(rootDir);
+    assert.equal(config.vaultDir, vaultDir);
+    assert.equal(readFileSync(config.configPath, "utf8").includes("\\ "), false);
+
+    writeFileSync(config.configPath, `export default ${JSON.stringify({
+      vault: vaultDir.replace(/ /g, "\\ "),
+      output: "./dist",
+      site: { title: "Legacy escaped path" },
+    })};`);
+    const legacyConfig = await loadConfig(rootDir);
+    assert.equal(legacyConfig.vaultDir, vaultDir);
   } finally {
     process.chdir(previousCwd);
     rmSync(rootDir, { recursive: true, force: true });
